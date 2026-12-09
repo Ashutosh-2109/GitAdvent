@@ -88,6 +88,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@gitadvent/db':
+        specifier: workspace:*
+        version: link:../db
       '@gitadvent/shared':
         specifier: workspace:*
         version: link:../shared
