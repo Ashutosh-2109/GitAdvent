@@ -109,7 +109,11 @@ All bodies are zod schemas exported from `packages/shared/src/api.ts`, and the e
 
 ## apps/mcp (Dev B)
 - Serves Streamable HTTP at `/mcp` and authenticates with `Authorization: Bearer <api key>`, which `api_keys` maps to an org.
-- Tools: `get_seasons`, `list_candidate_issues(repo?, label?)` (open issues that aren't scheduled yet, read through the GitHub App, so maintainers connect a single MCP), `get_issue`, `get_schedule(season_id)`, `schedule_challenges(season_id, items[])` with type, difficulty, day, claim_duration_minutes, max_claim_days, auto_merge and rationale, `update_challenge`, `unschedule_challenge`, and `get_season_progress`.
+- Tools (Issue Maintainer MCP):
+  - **Discovery:** `list_org_repos`, `list_open_issues`, `get_issue_details`, `get_repository_info`, `get_issue_activity`
+  - **Analysis & quality:** `analyze_issue`, `classify_issue`, `generate_issue_summary`, `validate_issue_quality`
+  - **Scheduling & seasons:** `get_seasons`, `create_season`, `schedule_issue`, `bulk_schedule_issues`, `get_scheduled_issues`, `update_schedule`, `remove_scheduled_issue`
+  - **Monitoring:** `get_season_status`, `get_unclaimed_issues`, `get_expired_claims`, `check_issue_status`, `reschedule_conflicts`
 - Prompt: `plan_season`, a difficulty rubric and scheduling guidance. A maintainer's scheduled task just says "use the gitadvent plan_season prompt for season X".
 - `docs/mcp-setup.md` covers `claude mcp add --transport http gitadvent <url> --header "Authorization: Bearer …"` and how to set up a recurring Claude Code task.
 
