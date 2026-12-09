@@ -1,0 +1,47 @@
+/*
+ * Entry stylesheet for the extension's popup + side panel and Ladle.
+ * Maps palette.css variables to Tailwind utilities, e.g. bg-surface,
+ * text-fg-muted, text-star-easy, border-hl-today.
+ */
+@import "tailwindcss";
+@import "./palette.css";
+
+/* Scan this package for class names (the extension imports this file). */
+@source "./";
+
+@theme inline {
+  --color-canvas: var(--ga-canvas);
+  --color-surface: var(--ga-surface);
+  --color-surface-2: var(--ga-surface-2);
+  --color-border: var(--ga-border);
+  --color-fg: var(--ga-fg);
+  --color-fg-muted: var(--ga-fg-muted);
+  --color-accent: var(--ga-accent);
+  --color-accent-fg: var(--ga-accent-fg);
+  --color-danger: var(--ga-danger);
+
+  --color-star-easy: var(--ga-star-easy);
+  --color-star-medium: var(--ga-star-medium);
+  --color-star-hard: var(--ga-star-hard);
+  --color-star-merge: var(--ga-star-merge);
+  --color-star-season-pr: var(--ga-star-season-pr);
+  --color-star-season-merge: var(--ga-star-season-merge);
+
+  --color-hl-today: var(--ga-hl-today);
+  --color-hl-backlog: var(--ga-hl-backlog);
+  --color-hl-season: var(--ga-hl-season);
+  --color-hl-claimed-by-me: var(--ga-hl-claimed-by-me);
+  --color-hl-claimed-by-other: var(--ga-hl-claimed-by-other);
+  --color-hl-pr-open: var(--ga-hl-pr-open);
+  --color-hl-merged: var(--ga-hl-merged);
+
+  --radius-card: var(--ga-radius);
+  --font-sans: var(--ga-font);
+  --font-mono: var(--ga-font-mono);
+}
+
+.ga-root {
+  font-family: var(--ga-font);
+  background: var(--ga-canvas);
+  color: var(--ga-fg);
+}

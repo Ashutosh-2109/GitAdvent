@@ -1,0 +1,95 @@
+# AGENTS.md — read this first
+
+Onboarding for AI coding agents (Claude Code, Cursor, Copilot, Codex, …) and new teammates.
+Full design rationale: [docs/architecture.md](docs/architecture.md). This file is the working rules.
+
+## What we're building
+
+**GitAdvent** is Advent of Code for an org's own GitHub issues. It's a VIT student-chapter hackathon project, and the **live demo is Fri 11 Dec 2026**, so scope is tight.
+
+- A maintainer's AI agent (e.g. Claude Code on a schedule) connects to **our MCP server**. It sorts open issues into Easy/Medium/Hard and schedules them into a season of 7–14 days.
+- Each day, 3 issues unlock at a fixed time (IST), one per difficulty. **Season issues** stay live for the whole season.
+- A member **claims** an issue, which locks it for a set time. A comment is posted on GitHub *from the member's own account*. Season-issue claims must be **renewed daily**, up to N days. A member can release a claim at any time.
+- **Stars:**
+  - Star 1: the claimer opens a PR that links the issue ("Closes #N") while the claim is live.
+  - Star 2: that PR is merged.
+  - Star colors: easy = green, medium = yellow, hard = red, merge = purple; season PR and season merge each have their own color.
+- Leaderboards per track (Easy/Medium/Hard/Season, plus Overall). A streak is consecutive days with at least one star.
+- **There is no website.** The whole product is a **Chrome extension**:
+  - a compact **popup**;
+  - **Pro mode**: the Chrome Side Panel, with GitHub resized to the left. Actions in the panel drive the GitHub tab.
+  - a **content script** that highlights challenge issues on github.com, with live countdowns.
+  - Maintainers get a **Manage** tab in Pro mode.
+
+## Repo map and ownership
+
+pnpm monorepo. Stay inside the folder you're asked to work on.
+
+| path | owner | contents |
+|---|---|---|
+| `packages/shared` | both devs | **The contract.** Domain enums, zod API schemas (`api.ts`), pure business rules (`rules/`), fixtures |
+| `packages/ui` | designers | Display-only React components, `palette.css` (all colors), `github-highlights.css`, Ladle stories |
+| `packages/db` | designer | Supabase migrations, seed, generated `database.types.ts` |
+| `apps/extension` | Dev A | WXT (MV3) + React: `entrypoints/` (background, popup, sidepanel, github.content), `src/` (api client, hooks, views, github DOM) |
+| `apps/api` | Dev A | Hono API on Vercel: auth, claims, stars, webhooks, cron |
+| `packages/core` | Dev A, except `scheduling/` + `merge-policy/` (Dev B) | Server services shared by the API and MCP (Supabase, GitHub App) |
+| `apps/mcp` | Dev B | Hosted MCP server (Streamable HTTP) for maintainers' agents |
+
+## Rules agents must follow
+
+1. **Contract changes need both devs.** Any edit to `packages/shared` or a migration in `packages/db` changes the contract the extension, API and MCP all depend on. Say so explicitly in your summary or PR.
+2. **Business rules live only in `packages/shared/src/rules/`.** Pure functions with vitest tests. Never re-implement claim expiry, star awarding, streaks, unlock times or comment text elsewhere: import them.
+3. **API shapes come from `packages/shared/src/api.ts` zod schemas.** Don't hand-write response types in the extension, API or MCP. The extension's client parses every response with these schemas.
+4. **`packages/ui` components only display.** They take props and fire callbacks. No fetching, no `chrome.*`, no app state. Data and logic go in `apps/extension/src/hooks` and `src/views` (containers).
+5. **Colors only through tokens.** Edit `packages/ui/src/palette.css`, and use Tailwind classes like `bg-surface`, `text-fg-muted`, `text-star-easy`, `border-l-hl-today`. No hex values in components.
+6. **All GitHub DOM selectors go in `apps/extension/src/github/selectors.ts`.** GitHub changes its markup often, so keep fixes there. Only style our own `data-gitadvent-*` attributes, never GitHub's classes.
+7. **The extension never talks to Supabase directly.** Everything goes through `apps/api`. The DB has RLS on and no policies; only the server's service role reads and writes it.
+8. **Unlocking and expiry are derived from timestamps, not cron.** A challenge is visible when `unlock_at <= now()`. A claim is live when `status='pr_linked'`, or when `status='active'` and `expires_at > now()`. There is intentionally **no `scheduled` status**. `/cron/sweep` only handles side effects, such as editing comments on expiry.
+9. **Double claims are prevented in the DB** by a partial unique index on `claims(challenge_id) where status in ('active','pr_linked')`. Treat a unique-violation as `already_claimed`.
+10. **The claim comment footer is mandatory.** `buildClaimComment()` always appends "Claimed via GitAdvent · locked until …". Custom text can't remove it.
+11. **Auto-merge is not built yet.** Only the `auto_merge` flag and the no-op hooks in `packages/core/src/merge-policy/` exist. Don't implement merging unless asked.
+12. **Never commit secrets.** No `.env` files, no `*.pem`. Templates are in `.env.example` and `apps/extension/.env.example`.
+
+## Commands
+
+```bash
+pnpm install
+pnpm test                 # vitest — packages/shared rules
+pnpm typecheck            # all packages
+pnpm ui                   # Ladle: every UI component with fixtures (designers start here)
+pnpm dev:ext              # extension dev build in Chrome (set VITE_MOCK=1 in apps/extension/.env to skip the backend)
+pnpm dev:api              # API on http://localhost:8787 (reads root .env)
+pnpm db:types             # regenerate packages/db/src/database.types.ts from Supabase
+```
+
+Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `apps/extension`, also run `pnpm --filter @gitadvent/extension build`.
+
+**Mock mode** (`VITE_MOCK=1`) serves `packages/shared/src/fixtures.ts` instead of the API. Fixture challenges are mapped onto issues #41–#47 of whatever repo you're browsing.
+
+## How the pieces talk
+
+- **popup / side panel → `apps/api`** through `apps/extension/src/api/client.ts`, using a bearer session JWT.
+- **content script → background → API.** Content scripts can't call our API directly. Typed messages are defined in `src/messaging/protocol.ts`.
+- **Refresh signal:** `dataVersion` in `chrome.storage` (`src/session.ts`). It's bumped after every action and by a 60s alarm, and every view and the content script refetch when it changes.
+- **GitHub → `apps/api /webhooks/github`.** PR opened, edited or closed triggers `evaluatePrLinked` / `evaluatePrMerged`, which award stars. Stars are idempotent through unique(member, challenge, kind).
+- **Maintainer's agent → `apps/mcp`.** Bearer API key, then `@gitadvent/core` scheduling. The Manage tab uses the same scheduling functions.
+
+## Current status (update this section as work lands)
+
+- ✅ Monorepo, shared contract and rules (tested), UI kit with stories, extension skeleton working on mock data.
+- ✅ API skeleton: every route is wired with auth and webhook signature checks; handlers return 501.
+- ⏳ Dev A, Day 1: GitHub sign-in exchange, claim/renew/release with comments, the webhook that awards stars, real data in the extension.
+- ⏳ Designer: Supabase schema v1 (spec in `packages/db/README.md`) and seed.
+- ⏳ Dev B: MCP server, and the scheduling service in `packages/core/src/scheduling/`.
+- ⏳ GitHub App setup: `docs/github-app.md`.
+
+## Defaults already decided (don't re-ask)
+
+- TypeScript everywhere. Supabase plus Vercel. A GitHub App with webhooks. Hosted MCP.
+- The data model is multi-org ready; the demo uses one org.
+- Maintainer = admin/maintain permission on the GitHub org.
+- Daily claim length: set by the agent per issue, else E 3h / M 6h / H 12h. Season claims: renew every 24h, capped at `max_claim_days` (default 3).
+- Claim limit: 1 live daily claim plus 1 live season claim per member.
+- A PR closed without merging keeps its PR star, and the issue reopens.
+- Unsolved daily issues stay open as "backlog" and still earn stars.
+- Leaderboard: plain star count; ties go to whoever reached it first.

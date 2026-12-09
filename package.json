@@ -1,0 +1,19 @@
+{
+  "name": "gitadvent",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.1.2",
+  "scripts": {
+    "dev:ext": "pnpm --filter @gitadvent/extension dev",
+    "dev:api": "pnpm --filter @gitadvent/api dev",
+    "dev:mcp": "pnpm --filter @gitadvent/mcp dev",
+    "ui": "pnpm --filter @gitadvent/ui dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:types": "pnpm --filter @gitadvent/db db:types"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

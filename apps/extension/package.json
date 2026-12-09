@@ -1,0 +1,29 @@
+{
+  "name": "@gitadvent/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:mock": "VITE_MOCK=1 wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit -p .",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@gitadvent/shared": "workspace:*",
+    "@gitadvent/ui": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "tailwindcss": "^4.3.5",
+    "wxt": "^0.21.5"
+  }
+}

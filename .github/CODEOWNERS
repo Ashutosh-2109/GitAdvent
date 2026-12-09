@@ -1,0 +1,13 @@
+# Replace the @handles with your team's GitHub usernames.
+# Contracts (shared types + DB schema) need both devs.
+/packages/shared/        @DEV_A @DEV_B
+/packages/db/            @DESIGNER_DB @DEV_A @DEV_B
+
+/apps/extension/         @DEV_A
+/apps/api/               @DEV_A
+/packages/core/          @DEV_A
+/packages/core/src/scheduling/    @DEV_B
+/packages/core/src/merge-policy/  @DEV_B
+/apps/mcp/               @DEV_B
+
+/packages/ui/            @DESIGNER_UI @DEV_A

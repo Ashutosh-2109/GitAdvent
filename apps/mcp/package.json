@@ -1,0 +1,11 @@
+{
+  "name": "@gitadvent/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "dependencies": {
+    "@gitadvent/core": "workspace:*",
+    "@gitadvent/shared": "workspace:*"
+  }
+}

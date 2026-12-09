@@ -1,0 +1,47 @@
+/*
+ * Injected into github.com by the content script. It marks issue rows and
+ * the issue page header with data-gitadvent-state="<HighlightState>".
+ * Keep selectors on our own attributes only — never style GitHub's classes.
+ */
+@import "./palette.css";
+
+[data-gitadvent-state] {
+  --ga-hl: var(--ga-hl-today);
+  box-shadow: inset 4px 0 0 var(--ga-hl);
+  background-color: color-mix(in srgb, var(--ga-hl) 8%, transparent) !important;
+  transition: background-color 0.3s;
+}
+[data-gitadvent-state="backlog"] { --ga-hl: var(--ga-hl-backlog); }
+[data-gitadvent-state="season"] { --ga-hl: var(--ga-hl-season); }
+[data-gitadvent-state="claimed_by_me"] { --ga-hl: var(--ga-hl-claimed-by-me); }
+[data-gitadvent-state="claimed_by_other"] { --ga-hl: var(--ga-hl-claimed-by-other); }
+[data-gitadvent-state="pr_open"] { --ga-hl: var(--ga-hl-pr-open); }
+[data-gitadvent-state="merged"] { --ga-hl: var(--ga-hl-merged); }
+
+/* Briefly pulse when the side panel focuses an issue. */
+[data-gitadvent-focus] {
+  animation: ga-pulse 1.2s ease-out 2;
+}
+@keyframes ga-pulse {
+  0% { background-color: color-mix(in srgb, var(--ga-hl) 35%, transparent); }
+  100% { background-color: color-mix(in srgb, var(--ga-hl) 8%, transparent); }
+}
+
+/* The little badge (state + countdown) placed next to the issue title. */
+.gitadvent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 12px/18px var(--ga-font);
+  color: #fff;
+  background: var(--ga-hl);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.gitadvent-badge time {
+  font-family: var(--ga-font-mono);
+  font-variant-numeric: tabular-nums;
+}

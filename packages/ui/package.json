@@ -1,0 +1,30 @@
+{
+  "name": "@gitadvent/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./github-highlights.css": "./src/github-highlights.css"
+  },
+  "scripts": {
+    "dev": "ladle serve",
+    "build": "ladle build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@gitadvent/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@ladle/react": "^5.1.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  }
+}

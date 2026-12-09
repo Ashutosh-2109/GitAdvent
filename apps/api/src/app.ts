@@ -1,0 +1,66 @@
+/**
+ * GitAdvent API (Dev A). Route map mirrors the contract in
+ * packages/shared/src/api.ts — keep them in sync.
+ * Handlers marked notImplemented are the Day-1 build list.
+ */
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
+import { githubApp } from "@gitadvent/core";
+import { notImplemented, requireSession, type AuthEnv } from "./http";
+
+export const app = new Hono();
+
+// The extension calls us from chrome-extension://<id>.
+app.use("*", cors({ origin: (origin) => (origin.startsWith("chrome-extension://") ? origin : null) }));
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse();
+  console.error(err);
+  return c.json({ code: "github_error", message: "Something went wrong" }, 500);
+});
+
+app.get("/health", (c) => c.json({ ok: true }));
+
+// ---------- auth ----------
+app.post("/auth/github/exchange", notImplemented("auth exchange"));
+
+// ---------- member (signed in) ----------
+const member = new Hono<AuthEnv>().use(requireSession);
+member.get("/me", notImplemented("GET /me"));
+member.get("/orgs/:org/today", notImplemented("GET today"));
+member.get("/repos/:owner/:repo/challenges", notImplemented("GET repo challenges"));
+member.post("/challenges/:id/claim", notImplemented("claim"));
+member.post("/claims/:id/renew", notImplemented("renew"));
+member.post("/claims/:id/release", notImplemented("release"));
+member.get("/seasons/:id/leaderboard", notImplemented("leaderboard"));
+member.get("/seasons/:id/calendar", notImplemented("calendar"));
+
+// ---------- maintainers (also check org_roles) ----------
+member.get("/seasons/:id/schedule", notImplemented("schedule"));
+member.patch("/challenges/:id", notImplemented("patch challenge"));
+member.delete("/challenges/:id", notImplemented("delete challenge"));
+member.post("/orgs/:org/seasons", notImplemented("create season"));
+member.patch("/seasons/:id", notImplemented("update season"));
+member.post("/orgs/:org/api-keys", notImplemented("create api key"));
+app.route("/", member);
+
+// ---------- GitHub webhooks ----------
+app.post("/webhooks/github", async (c) => {
+  const body = await c.req.text();
+  const signature = c.req.header("x-hub-signature-256") ?? "";
+  if (!(await githubApp().webhooks.verify(body, signature))) return c.json({ code: "forbidden", message: "Bad signature" }, 401);
+  const event = c.req.header("x-github-event");
+  const delivery = c.req.header("x-github-delivery");
+  // TODO(Dev A): dedupe on webhook_deliveries(delivery_id), then dispatch:
+  //   pull_request.opened|edited|reopened → evaluatePrLinked → star 1, claim pr_linked, mergePolicy.onPullRequestLinked
+  //   pull_request.closed (merged)        → evaluatePrMerged → star 2, challenge merged
+  //   pull_request.closed (not merged)    → release claim, reopen challenge (keep PR star)
+  //   issues.closed                       → challenge closed
+  //   installation*, installation_repositories → upsert orgs / repos
+  console.log(`[webhook] ${event} ${delivery}`);
+  return c.body(null, 202);
+});
+
+// ---------- cron ----------
+app.post("/cron/sweep", notImplemented("sweep"));

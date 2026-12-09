@@ -1,0 +1,14 @@
+{
+  "name": "@gitadvent/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@gitadvent/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
+    "@octokit/app": "^16.1.5"
+  },
+  "devDependencies": { "@types/node": "^24.0.0" }
+}
