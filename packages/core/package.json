@@ -6,6 +6,7 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": { "typecheck": "tsc -p ." },
   "dependencies": {
+    "@gitadvent/db": "workspace:*",
     "@gitadvent/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
     "@octokit/app": "^16.1.5"
