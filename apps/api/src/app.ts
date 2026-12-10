@@ -1,7 +1,7 @@
 /**
  * GitAdvent API (Dev A). Route map mirrors the contract in
  * packages/shared/src/api.ts — keep them in sync.
- * Handlers marked notImplemented are the Day-1 build list.
+ * Handlers marked notImplemented are still to build.
  */
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -9,6 +9,7 @@ import { HTTPException } from "hono/http-exception";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
 import { exchange } from "./routes/auth";
 import { claim, release, renew } from "./routes/claims";
+import { createApiKey, createSeason, deleteChallenge, patchChallenge, schedule } from "./routes/manage";
 import { me, repoChallenges, today } from "./routes/reads";
 import { calendar, leaderboard } from "./routes/seasons";
 import { githubWebhook } from "./routes/webhooks";
@@ -41,13 +42,14 @@ member.post("/claims/:id/release", release);
 member.get("/seasons/:id/leaderboard", leaderboard);
 member.get("/seasons/:id/calendar", calendar);
 
-// ---------- maintainers (also check org_roles) ----------
-member.get("/seasons/:id/schedule", notImplemented("schedule"));
-member.patch("/challenges/:id", notImplemented("patch challenge"));
-member.delete("/challenges/:id", notImplemented("delete challenge"));
-member.post("/orgs/:org/seasons", notImplemented("create season"));
+// ---------- maintainers (each handler checks org_roles → 403) ----------
+member.get("/seasons/:id/schedule", schedule);
+member.patch("/challenges/:id", patchChallenge);
+member.delete("/challenges/:id", deleteChallenge);
+member.post("/orgs/:org/seasons", createSeason);
+// No SeasonPatch schema in packages/shared yet (contract change).
 member.patch("/seasons/:id", notImplemented("update season"));
-member.post("/orgs/:org/api-keys", notImplemented("create api key"));
+member.post("/orgs/:org/api-keys", createApiKey);
 
 // ---------- GitHub webhooks ----------
 app.post("/webhooks/github", githubWebhook);

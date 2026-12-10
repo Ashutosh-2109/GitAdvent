@@ -17,15 +17,14 @@ import {
   SEASON_SELECT,
   byDayThenDifficulty,
   challengeViews,
+  likeExact,
   maybe,
   must,
   toMember,
   toSeason,
 } from "../data";
 import { fail, type AuthEnv } from "../http";
-
-/** Escapes LIKE wildcards so ilike() is a case-insensitive equals. */
-const likeExact = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+import { ORG_SELECT, syncOrgRoles } from "../roles";
 
 export async function me(c: Context<AuthEnv>) {
   const { memberId } = c.get("session");
@@ -51,11 +50,14 @@ export async function me(c: Context<AuthEnv>) {
     ? await challengeViews(must(await db().from("challenges").select(CHALLENGE_SELECT).in("id", liveIds), "load claimed challenges"), now)
     : [];
 
-  // Orgs running a season are open to every signed-in member (issues are public);
-  // org_roles adds orgs the member is explicitly attached to.
-  const roles = must(await db().from("org_roles").select("role, orgs!inner(login)").eq("member_id", memberId), "load roles");
+  // Orgs running a season are open to every signed-in member (issues are public).
+  // Maintainers also see the installed orgs they maintain, so they can start a season.
+  // Roles older than an hour are re-checked against GitHub here.
+  const installed = must(await db().from("orgs").select(ORG_SELECT).not("installation_id", "is", null), "load orgs");
+  const roles = await syncOrgRoles(memberId, installed, now);
   const seasonOrgs = must(await db().from("seasons").select("orgs!inner(login)").eq("status", "active"), "load active seasons");
-  const orgs = [...new Set([...seasonOrgs.map((s) => s.orgs.login), ...roles.map((r) => r.orgs.login)])];
+  const maintainerOf = installed.filter((o) => roles.get(o.id) === "maintainer").map((o) => o.login);
+  const orgs = [...new Set([...seasonOrgs.map((s) => s.orgs.login), ...maintainerOf])];
 
   return c.json(
     MeResponse.parse({
@@ -74,7 +76,7 @@ export async function me(c: Context<AuthEnv>) {
       ),
       activeClaims,
       orgs,
-      maintainerOf: roles.filter((r) => r.role === "maintainer").map((r) => r.orgs.login),
+      maintainerOf,
     }),
   );
 }

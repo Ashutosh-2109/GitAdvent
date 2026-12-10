@@ -99,6 +99,21 @@ class Query implements PromiseLike<Result> {
     this.filters.push((r) => vs.includes(r[col]));
     return this;
   }
+  /** Only the escaped-literal patterns likeExact() builds: a case-insensitive equals. */
+  ilike(col: string, pattern: string) {
+    const want = pattern.replace(/\\(.)/g, "$1").toLowerCase();
+    this.filters.push((r) => String(r[col]).toLowerCase() === want);
+    return this;
+  }
+  /** Only not(col, "is", null). */
+  not(col: string, _op: "is", _v: null) {
+    this.filters.push((r) => r[col] !== null && r[col] !== undefined);
+    return this;
+  }
+  /** Ordering isn't modelled; rows come back in insertion order. */
+  order(_col: string, _opts?: { ascending?: boolean }) {
+    return this;
+  }
   lte(col: string, v: string) {
     this.filters.push((r) => String(r[col]) <= v);
     return this;
