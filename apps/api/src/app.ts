@@ -9,7 +9,9 @@ import { HTTPException } from "hono/http-exception";
 import { githubApp } from "@gitadvent/core";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
 import { exchange } from "./routes/auth";
+import { claim, release, renew } from "./routes/claims";
 import { me, repoChallenges, today } from "./routes/reads";
+import { calendar, leaderboard } from "./routes/seasons";
 
 export const app = new Hono();
 
@@ -33,11 +35,11 @@ const member = new Hono<AuthEnv>().use(requireSession);
 member.get("/me", me);
 member.get("/orgs/:org/today", today);
 member.get("/repos/:owner/:repo/challenges", repoChallenges);
-member.post("/challenges/:id/claim", notImplemented("claim"));
-member.post("/claims/:id/renew", notImplemented("renew"));
-member.post("/claims/:id/release", notImplemented("release"));
-member.get("/seasons/:id/leaderboard", notImplemented("leaderboard"));
-member.get("/seasons/:id/calendar", notImplemented("calendar"));
+member.post("/challenges/:id/claim", claim);
+member.post("/claims/:id/renew", renew);
+member.post("/claims/:id/release", release);
+member.get("/seasons/:id/leaderboard", leaderboard);
+member.get("/seasons/:id/calendar", calendar);
 
 // ---------- maintainers (also check org_roles) ----------
 member.get("/seasons/:id/schedule", notImplemented("schedule"));
