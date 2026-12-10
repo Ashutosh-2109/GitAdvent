@@ -18,7 +18,7 @@ import {
   renewedExpiry,
   type ClaimBlock,
 } from "@gitadvent/shared";
-import { LIVE_CLAIM_STATUSES, SEASON_SELECT, isUuid, loadChallengeView, maybe, must, toSeason } from "../data";
+import { LIVE_CLAIM_STATUSES, PG_UNIQUE_VIOLATION, SEASON_SELECT, isUuid, loadChallengeView, maybe, must, toSeason } from "../data";
 import { fail, type AuthEnv } from "../http";
 
 const BLOCK_MESSAGE: Record<ClaimBlock, string> = {
@@ -28,15 +28,13 @@ const BLOCK_MESSAGE: Record<ClaimBlock, string> = {
   claim_limit: "You already hold a live claim of this type. Release it first",
 };
 
-const PG_UNIQUE_VIOLATION = "23505";
-
-function splitRepo(fullName: string) {
+export function splitRepo(fullName: string) {
   const [owner, repo] = fullName.split("/") as [string, string];
   return { owner, repo };
 }
 
 /** Logs a GitHub failure without the request (it carries the token). */
-function logGithub(what: string, e: unknown) {
+export function logGithub(what: string, e: unknown) {
   const err = e as { status?: number; message?: string };
   console.error(`[github] ${what} failed: ${err.status ?? ""} ${err.message ?? String(e)}`);
 }
@@ -51,7 +49,7 @@ async function memberOctokit(memberId: string) {
 }
 
 /** Edits a claim comment as its author. Best effort: the DB is the source of truth. */
-async function editComment(memberId: string, fullName: string, commentId: number | null, body: string) {
+export async function editComment(memberId: string, fullName: string, commentId: number | null, body: string) {
   if (!commentId) return;
   try {
     const gh = await userOctokit(memberId);
@@ -231,21 +229,33 @@ export async function renew(c: Context<AuthEnv>) {
 
 // ---------- POST /claims/:id/release ----------
 
+/**
+ * Frees a live claim, reopens its challenge if a PR was holding it, and edits
+ * the claim comment as its author. Also used when a linked PR closes unmerged.
+ */
+export async function releaseLiveClaim(
+  claim: { id: string; challenge_id: string; member_id: string; comment_id: number | null },
+  fullName: string,
+) {
+  must(
+    await db().from("claims").update({ status: "released" }).eq("id", claim.id).in("status", LIVE_CLAIM_STATUSES).select("id"),
+    "release claim",
+  );
+  must(
+    await db().from("challenges").update({ status: "open" }).eq("id", claim.challenge_id).eq("status", "pr_open").select("id"),
+    "reopen challenge",
+  );
+  await editComment(claim.member_id, fullName, claim.comment_id, buildReleasedComment());
+}
+
 export async function release(c: Context<AuthEnv>) {
   const now = new Date();
-  const { claim, challenge, memberId } = await loadOwnClaim(c);
+  const { claim, challenge } = await loadOwnClaim(c);
   const fullName = challenge.repos.full_name;
 
   // Idempotent: releasing a claim that's already over just returns the current state.
   if (isClaimLive({ status: claim.status, expiresAt: claim.expires_at }, now)) {
-    must(
-      await db().from("claims").update({ status: "released" }).eq("id", claim.id).in("status", LIVE_CLAIM_STATUSES).select("id"),
-      "release claim",
-    );
-    if (challenge.status === "pr_open") {
-      must(await db().from("challenges").update({ status: "open" }).eq("id", challenge.id).select("id"), "reopen challenge");
-    }
-    await editComment(memberId, fullName, claim.comment_id, buildReleasedComment());
+    await releaseLiveClaim(claim, fullName);
   } else if (claim.status === "active") {
     await expireStaleClaims(challenge.id, fullName, now);
   }

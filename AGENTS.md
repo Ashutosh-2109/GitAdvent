@@ -71,7 +71,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - **popup / side panel → `apps/api`** through `apps/extension/src/api/client.ts`, using a bearer session JWT.
 - **content script → background → API.** Content scripts can't call our API directly. Typed messages are defined in `src/messaging/protocol.ts`.
 - **Refresh signal:** `dataVersion` in `chrome.storage` (`src/session.ts`). It's bumped after every action and by a 60s alarm, and every view and the content script refetch when it changes.
-- **GitHub → `apps/api /webhooks/github`.** PR opened, edited or closed triggers `evaluatePrLinked` / `evaluatePrMerged`, which award stars. Stars are idempotent through unique(member, challenge, kind).
+- **GitHub → `apps/api /webhooks/github`.** Deduped on `webhook_deliveries` (a repeat answers 200 and does nothing; a failed delivery is forgotten so "Redeliver" retries it). PR opened, edited or reopened finds the linked issues (installation GraphQL `closingIssuesReferences`, else `parseClosingRefs`) and runs `evaluatePrLinked`: star 1, claim `pr_linked`, challenge `pr_open`, claim comment edited, `mergePolicy.onPullRequestLinked`. Merged runs `evaluatePrMerged`: star 2, challenge `merged`, claim `done`. Closed unmerged releases the claim pinned to that PR and reopens the challenge (PR star kept). `issues.closed` closes the challenge (never over `merged`); `installation*` upserts orgs and repos. Stars are idempotent through unique(member, challenge, kind).
 - **Maintainer's agent → `apps/mcp`.** Bearer API key, then `@gitadvent/core` scheduling (`/mcp`) or `mergeAgent` (`/mcp/pr-review`). The Manage tab uses the same scheduling functions.
 
 ## Current status (update this section as work lands)
@@ -85,7 +85,8 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - ✅ PR Review & Merge Agent MCP (`/mcp/pr-review`) merged (#5): PR discovery, review, comments, policy-gated merge and close, plus `merge_policies` / `merge_approvals` / `merge_agent_activity` tables.
 - ⏳ Migration `20261210000000_pr_merge_agent.sql` is not applied to Supabase yet (`npx supabase db push` from `packages/db`). The `/mcp/pr-review` tools fail until it is.
 - ⏳ Nothing sets `merge_approvals.status = 'approved'` yet (no Manage-tab or API route), so in `approval_required` mode merges stay pending. The "verified" `maintainer_login` on policy updates is a typed name checked against `org_roles`, not proof of identity.
-- ⏳ Dev A: `/webhooks/github` star awarding (still only verifies and logs), `/cron/sweep`, maintainer routes (schedule, patch/delete challenge, seasons, api-keys) all still return 501.
+- ✅ `/webhooks/github` awards stars and moves claims/challenges: `apps/api/src/routes/webhooks.ts`, tested by replaying payloads in `apps/api/test/` (`pnpm test`). Not handled yet: `issues.reopened`; claims on an issue closed by hand stay live until they expire; `pull_requests.challenge_id` keeps only the last challenge when one PR closes several; a PR closed unmerged edits the claim comment with the generic "released" text (a PR-specific text would need a new shared comment rule).
+- ⏳ Dev A: `/cron/sweep` and maintainer routes (schedule, patch/delete challenge, seasons, api-keys) still return 501.
 - ⏳ `org_roles` is read as-is; nothing refreshes maintainer status from GitHub permissions yet. `/me.orgs` lists every org with an active season, so any signed-in user can join.
 
 ## Defaults already decided (don't re-ask)

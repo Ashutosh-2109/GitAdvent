@@ -1,0 +1,93 @@
+{
+  "action": "closed",
+  "number": 21,
+  "pull_request": {
+    "url": "https://api.github.com/repos/prayagxplorer/VIT.alumni/pulls/21",
+    "id": 3100000021,
+    "node_id": "PR_kwDOTD1Y6s21",
+    "html_url": "https://github.com/prayagxplorer/VIT.alumni/pull/21",
+    "number": 21,
+    "state": "closed",
+    "locked": false,
+    "title": "Add dark mode toggle to the alumni directory",
+    "user": {
+      "login": "advent-claimer",
+      "id": 90000001,
+      "node_id": "U_kgDOBV1BAQ",
+      "type": "User",
+      "html_url": "https://github.com/advent-claimer",
+      "site_admin": false
+    },
+    "body": "Adds a dark mode toggle to the alumni directory.\n\nCloses #3",
+    "created_at": "2026-12-10T19:00:00Z",
+    "updated_at": "2026-12-11T05:00:00Z",
+    "closed_at": "2026-12-11T05:00:00Z",
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "label": "advent-claimer:dark-mode",
+      "ref": "dark-mode",
+      "sha": "8f2c1d4e5b6a7980123456789abcdef012345678",
+      "user": {
+        "login": "advent-claimer",
+        "id": 90000001,
+        "node_id": "U_kgDOBV1BAQ",
+        "type": "User",
+        "html_url": "https://github.com/advent-claimer",
+        "site_admin": false
+      }
+    },
+    "base": {
+      "label": "prayagxplorer:main",
+      "ref": "main",
+      "sha": "1a2b3c4d5e6f708192a3b4c5d6e7f80912345678",
+      "user": {
+        "login": "prayagxplorer",
+        "id": 219149185,
+        "node_id": "U_kgDODQ_7AQ",
+        "type": "User",
+        "html_url": "https://github.com/prayagxplorer",
+        "site_admin": false
+      }
+    },
+    "author_association": "CONTRIBUTOR",
+    "merged": false,
+    "mergeable": null,
+    "merged_by": null,
+    "comments": 0,
+    "commits": 1,
+    "additions": 42,
+    "deletions": 3,
+    "changed_files": 2
+  },
+  "repository": {
+    "id": 1279088875,
+    "node_id": "R_kgDOTD1Y6w",
+    "name": "VIT.alumni",
+    "full_name": "prayagxplorer/VIT.alumni",
+    "private": false,
+    "owner": {
+      "login": "prayagxplorer",
+      "id": 219149185,
+      "node_id": "U_kgDODQ_7AQ",
+      "type": "User",
+      "html_url": "https://github.com/prayagxplorer",
+      "site_admin": false
+    },
+    "html_url": "https://github.com/prayagxplorer/VIT.alumni",
+    "default_branch": "main"
+  },
+  "sender": {
+    "login": "prayagxplorer",
+    "id": 219149185,
+    "node_id": "U_kgDODQ_7AQ",
+    "type": "User",
+    "html_url": "https://github.com/prayagxplorer",
+    "site_admin": false
+  },
+  "installation": {
+    "id": 191264748,
+    "node_id": "MDIzOkludGVncmF0aW9uSW5zdGFsbGF0aW9uMTkxMjY0NzQ4"
+  }
+}

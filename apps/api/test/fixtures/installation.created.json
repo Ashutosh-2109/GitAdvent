@@ -1,0 +1,84 @@
+{
+  "action": "created",
+  "installation": {
+    "id": 191264748,
+    "client_id": "Iv23lirN0vSE56dA67tf",
+    "account": {
+      "login": "prayagxplorer",
+      "id": 219149185,
+      "node_id": "U_kgDODQ_zgQ",
+      "avatar_url": "https://avatars.githubusercontent.com/u/219149185?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/prayagxplorer",
+      "html_url": "https://github.com/prayagxplorer",
+      "followers_url": "https://api.github.com/users/prayagxplorer/followers",
+      "following_url": "https://api.github.com/users/prayagxplorer/following{/other_user}",
+      "gists_url": "https://api.github.com/users/prayagxplorer/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/prayagxplorer/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/prayagxplorer/subscriptions",
+      "organizations_url": "https://api.github.com/users/prayagxplorer/orgs",
+      "repos_url": "https://api.github.com/users/prayagxplorer/repos",
+      "events_url": "https://api.github.com/users/prayagxplorer/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/prayagxplorer/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "repository_selection": "selected",
+    "access_tokens_url": "https://api.github.com/app/installations/191264748/access_tokens",
+    "repositories_url": "https://api.github.com/installation/repositories",
+    "html_url": "https://github.com/settings/installations/191264748",
+    "app_id": 6150237,
+    "app_slug": "gitadvent-prayag-01",
+    "target_id": 219149185,
+    "target_type": "User",
+    "permissions": {
+      "contents": "write",
+      "issues": "write",
+      "metadata": "read",
+      "pull_requests": "write"
+    },
+    "events": [
+      "issues",
+      "pull_request"
+    ],
+    "created_at": "2026-12-10T18:04:59.000+05:30",
+    "updated_at": "2026-12-10T18:04:59.000+05:30",
+    "single_file_name": null,
+    "has_multiple_single_files": false,
+    "single_file_paths": [],
+    "suspended_by": null,
+    "suspended_at": null
+  },
+  "repositories": [
+    {
+      "id": 1279088875,
+      "node_id": "R_kgDOTD1Y6w",
+      "name": "VIT.alumni",
+      "full_name": "prayagxplorer/VIT.alumni",
+      "private": false
+    }
+  ],
+  "requester": null,
+  "sender": {
+    "login": "prayagxplorer",
+    "id": 219149185,
+    "node_id": "U_kgDODQ_zgQ",
+    "avatar_url": "https://avatars.githubusercontent.com/u/219149185?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/prayagxplorer",
+    "html_url": "https://github.com/prayagxplorer",
+    "followers_url": "https://api.github.com/users/prayagxplorer/followers",
+    "following_url": "https://api.github.com/users/prayagxplorer/following{/other_user}",
+    "gists_url": "https://api.github.com/users/prayagxplorer/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/prayagxplorer/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/prayagxplorer/subscriptions",
+    "organizations_url": "https://api.github.com/users/prayagxplorer/orgs",
+    "repos_url": "https://api.github.com/users/prayagxplorer/repos",
+    "events_url": "https://api.github.com/users/prayagxplorer/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/prayagxplorer/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  }
+}

@@ -37,6 +37,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Ids in URLs are uuids; anything else would be a Postgres cast error, i.e. a 500. */
 export const isUuid = (s: string | undefined): s is string => !!s && UUID.test(s);
 
+export const PG_UNIQUE_VIOLATION = "23505";
+
 /** Claim statuses that hold the one_live_claim index slot. */
 export const LIVE_CLAIM_STATUSES = ["active", "pr_linked"] as const;
 

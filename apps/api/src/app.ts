@@ -6,12 +6,12 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
-import { githubApp } from "@gitadvent/core";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
 import { exchange } from "./routes/auth";
 import { claim, release, renew } from "./routes/claims";
 import { me, repoChallenges, today } from "./routes/reads";
 import { calendar, leaderboard } from "./routes/seasons";
+import { githubWebhook } from "./routes/webhooks";
 
 export const app = new Hono();
 
@@ -50,21 +50,7 @@ member.patch("/seasons/:id", notImplemented("update season"));
 member.post("/orgs/:org/api-keys", notImplemented("create api key"));
 
 // ---------- GitHub webhooks ----------
-app.post("/webhooks/github", async (c) => {
-  const body = await c.req.text();
-  const signature = c.req.header("x-hub-signature-256") ?? "";
-  if (!(await githubApp().webhooks.verify(body, signature))) return c.json({ code: "forbidden", message: "Bad signature" }, 401);
-  const event = c.req.header("x-github-event");
-  const delivery = c.req.header("x-github-delivery");
-  // TODO(Dev A): dedupe on webhook_deliveries(delivery_id), then dispatch:
-  //   pull_request.opened|edited|reopened → evaluatePrLinked → star 1, claim pr_linked, mergePolicy.onPullRequestLinked
-  //   pull_request.closed (merged)        → evaluatePrMerged → star 2, challenge merged
-  //   pull_request.closed (not merged)    → release claim, reopen challenge (keep PR star)
-  //   issues.closed                       → challenge closed
-  //   installation*, installation_repositories → upsert orgs / repos
-  console.log(`[webhook] ${event} ${delivery}`);
-  return c.body(null, 202);
-});
+app.post("/webhooks/github", githubWebhook);
 
 // ---------- cron ----------
 app.post("/cron/sweep", notImplemented("sweep"));

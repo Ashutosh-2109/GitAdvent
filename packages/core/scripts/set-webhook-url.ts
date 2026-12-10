@@ -47,8 +47,10 @@ for (let i = 0; i < 20 && statusCode === undefined; i++) {
   statusCode = attempt?.status_code;
 }
 
-if (statusCode === 202) console.log("✅ Redelivery answered 202: URL and webhook secret match.");
-else if (statusCode === 401) {
+// 2xx: 200 once handled (a redelivery is usually a duplicate, which also answers 200).
+if (statusCode !== undefined && statusCode >= 200 && statusCode < 300) {
+  console.log(`✅ Redelivery answered ${statusCode}: URL and webhook secret match.`);
+} else if (statusCode === 401) {
   console.log("❌ Redelivery answered 401: GITHUB_WEBHOOK_SECRET on Vercel doesn't match the App's webhook secret.");
   process.exit(1);
 } else {

@@ -1,0 +1,56 @@
+{
+  "action": "closed",
+  "issue": {
+    "url": "https://api.github.com/repos/prayagxplorer/VIT.alumni/issues/3",
+    "id": 3700000003,
+    "node_id": "I_kwDOTD1Y6s7AAAAD",
+    "number": 3,
+    "title": "Add a dark mode toggle",
+    "user": {
+      "login": "prayagxplorer",
+      "id": 219149185,
+      "node_id": "U_kgDODQ_7AQ",
+      "type": "User",
+      "html_url": "https://github.com/prayagxplorer",
+      "site_admin": false
+    },
+    "state": "closed",
+    "state_reason": "completed",
+    "locked": false,
+    "comments": 2,
+    "created_at": "2026-12-01T10:00:00Z",
+    "updated_at": "2026-12-11T05:00:01Z",
+    "closed_at": "2026-12-11T05:00:01Z",
+    "author_association": "OWNER",
+    "body": "The alumni directory is hard to read at night."
+  },
+  "repository": {
+    "id": 1279088875,
+    "node_id": "R_kgDOTD1Y6w",
+    "name": "VIT.alumni",
+    "full_name": "prayagxplorer/VIT.alumni",
+    "private": false,
+    "owner": {
+      "login": "prayagxplorer",
+      "id": 219149185,
+      "node_id": "U_kgDODQ_7AQ",
+      "type": "User",
+      "html_url": "https://github.com/prayagxplorer",
+      "site_admin": false
+    },
+    "html_url": "https://github.com/prayagxplorer/VIT.alumni",
+    "default_branch": "main"
+  },
+  "sender": {
+    "login": "prayagxplorer",
+    "id": 219149185,
+    "node_id": "U_kgDODQ_7AQ",
+    "type": "User",
+    "html_url": "https://github.com/prayagxplorer",
+    "site_admin": false
+  },
+  "installation": {
+    "id": 191264748,
+    "node_id": "MDIzOkludGVncmF0aW9uSW5zdGFsbGF0aW9uMTkxMjY0NzQ4"
+  }
+}
