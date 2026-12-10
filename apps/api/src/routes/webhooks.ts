@@ -57,8 +57,10 @@ type InstallationEvent = {
 
 export async function githubWebhook(c: Context) {
   const body = await c.req.text();
-  const signature = c.req.header("x-hub-signature-256") ?? "";
-  if (!(await githubApp().webhooks.verify(body, signature))) return c.json({ code: "forbidden", message: "Bad signature" }, 401);
+  const signature = c.req.header("x-hub-signature-256");
+  // verify() throws (rather than returning false) on a missing or malformed signature.
+  const valid = !!signature && (await githubApp().webhooks.verify(body, signature).catch(() => false));
+  if (!valid) return c.json({ code: "forbidden", message: "Bad signature" }, 401);
   const event = c.req.header("x-github-event");
   const delivery = c.req.header("x-github-delivery");
   if (!event || !delivery) return c.json({ code: "validation", message: "Missing X-GitHub-Event or X-GitHub-Delivery" }, 400);

@@ -29,7 +29,11 @@ vi.mock("@gitadvent/core", async (importOriginal) => {
     db: () => gh.db,
     githubApp: () => ({
       webhooks: {
-        verify: async (body: string, sig: string) => sig === `sha256=${hmac("sha256", SECRET).update(body).digest("hex")}`,
+        // Like @octokit/webhooks: throws on a missing or malformed signature, false on a mismatch.
+        verify: async (body: string, sig: string) => {
+          if (!sig?.startsWith("sha256=")) throw new TypeError("[@octokit/webhooks-methods] signature must be a string");
+          return sig === `sha256=${hmac("sha256", SECRET).update(body).digest("hex")}`;
+        },
       },
     }),
     installationOctokit: async () => ({ graphql: gh.graphql }),
@@ -44,15 +48,16 @@ const { app } = await import("../src/app");
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
 
-async function send(event: string, payload: unknown, opts: { delivery?: string; signature?: string } = {}) {
+async function send(event: string, payload: unknown, opts: { delivery?: string; signature?: string | null } = {}) {
   const body = JSON.stringify(payload);
+  const signature = opts.signature === undefined ? `sha256=${createHmac("sha256", SECRET).update(body).digest("hex")}` : opts.signature;
   const res = await app.request("/webhooks/github", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "x-github-event": event,
       "x-github-delivery": opts.delivery ?? randomUUID(),
-      "x-hub-signature-256": opts.signature ?? `sha256=${createHmac("sha256", SECRET).update(body).digest("hex")}`,
+      ...(signature === null ? {} : { "x-hub-signature-256": signature }),
     },
     body,
   });
@@ -135,6 +140,12 @@ describe("POST /webhooks/github", () => {
     expect(res.status).toBe(401);
     expect(fake.rows("webhook_deliveries")).toHaveLength(0);
     expect(stars()).toHaveLength(0);
+  });
+
+  it("rejects a missing or malformed signature with 401, not 500", async () => {
+    expect((await send("ping", {}, { signature: null })).status).toBe(401);
+    expect((await send("ping", {}, { signature: "garbage" })).status).toBe(401);
+    expect(fake.rows("webhook_deliveries")).toHaveLength(0);
   });
 
   it("awards star 1 when the claimer opens a PR that closes the claimed issue", async () => {
