@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "check:setup": "tsx --env-file=../../.env scripts/check-setup.ts",
-    "seed:demo": "tsx --env-file=../../.env scripts/seed-demo.ts"
+    "seed:demo": "tsx --env-file=../../.env scripts/seed-demo.ts",
+    "set:webhook": "tsx --env-file=../../.env scripts/set-webhook-url.ts"
   },
   "dependencies": {
     "@gitadvent/db": "workspace:*",
