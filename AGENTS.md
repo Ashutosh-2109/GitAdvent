@@ -33,7 +33,7 @@ pnpm monorepo. Stay inside the folder you're asked to work on.
 | `apps/extension` | Dev A | WXT (MV3) + React: `entrypoints/` (background, popup, sidepanel, github.content), `src/` (api client, hooks, views, github DOM) |
 | `apps/api` | Dev A | Hono API on Vercel: auth, claims, stars, webhooks, cron |
 | `packages/core` | Dev A, except `scheduling/` + `merge-policy/` (Dev B) | Server services shared by the API and MCP (Supabase, GitHub App) |
-| `apps/mcp` | Dev B | Hosted MCP server (Streamable HTTP) for maintainers' agents |
+| `apps/mcp` | Dev B | Hosted MCP servers (Streamable HTTP) for maintainers' agents: Issue Maintainer at `/mcp`, PR Review & Merge at `/mcp/pr-review` |
 
 ## Rules agents must follow
 
@@ -47,7 +47,7 @@ pnpm monorepo. Stay inside the folder you're asked to work on.
 8. **Unlocking and expiry are derived from timestamps, not cron.** A challenge is visible when `unlock_at <= now()`. A claim is live when `status='pr_linked'`, or when `status='active'` and `expires_at > now()`. There is intentionally **no `scheduled` status**. `/cron/sweep` only handles side effects, such as editing comments on expiry.
 9. **Double claims are prevented in the DB** by a partial unique index on `claims(challenge_id) where status in ('active','pr_linked')`. Treat a unique-violation as `already_claimed`.
 10. **The claim comment footer is mandatory.** `buildClaimComment()` always appends "Claimed via GitAdvent · locked until …". Custom text can't remove it.
-11. **Auto-merge is not built yet.** Only the `auto_merge` flag and the no-op hooks in `packages/core/src/merge-policy/` exist. Don't implement merging unless asked.
+11. **Merging happens only when an agent asks for it.** The webhook hooks (`mergePolicy` in `packages/core/src/merge-policy/`) are still no-ops, so nothing merges on PR events. The `/mcp/pr-review` tool `merge_pull_request` can merge, but only if `merge_policies` allows it (default `approval_required`) and every eligibility check passes. Don't wire merging into webhooks or the API unless asked.
 12. **Never commit secrets.** No `.env` files, no `*.pem`. Templates are in `.env.example` and `apps/extension/.env.example`.
 
 ## Commands
@@ -72,7 +72,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - **content script → background → API.** Content scripts can't call our API directly. Typed messages are defined in `src/messaging/protocol.ts`.
 - **Refresh signal:** `dataVersion` in `chrome.storage` (`src/session.ts`). It's bumped after every action and by a 60s alarm, and every view and the content script refetch when it changes.
 - **GitHub → `apps/api /webhooks/github`.** PR opened, edited or closed triggers `evaluatePrLinked` / `evaluatePrMerged`, which award stars. Stars are idempotent through unique(member, challenge, kind).
-- **Maintainer's agent → `apps/mcp`.** Bearer API key, then `@gitadvent/core` scheduling. The Manage tab uses the same scheduling functions.
+- **Maintainer's agent → `apps/mcp`.** Bearer API key, then `@gitadvent/core` scheduling (`/mcp`) or `mergeAgent` (`/mcp/pr-review`). The Manage tab uses the same scheduling functions.
 
 ## Current status (update this section as work lands)
 
@@ -82,6 +82,9 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - ✅ Supabase schema v1 migrated; `pnpm seed:demo` seeds "Winter Season 2026" from real issues #1–#12 of prayagxplorer/VIT.alumni.
 - ✅ Extension builds against the live API (`VITE_MOCK=0`). The ID is pinned to `ccjlomdhaabkchcnffommkcgkeeklhpj` through `EXTENSION_KEY` (`wxt.config.ts` loads `.env` itself). Teammate install and troubleshooting: `docs/testing-live.md`.
 - ✅ MCP server and scheduling service merged (#2).
+- ✅ PR Review & Merge Agent MCP (`/mcp/pr-review`) merged (#5): PR discovery, review, comments, policy-gated merge and close, plus `merge_policies` / `merge_approvals` / `merge_agent_activity` tables.
+- ⏳ Migration `20261210000000_pr_merge_agent.sql` is not applied to Supabase yet (`npx supabase db push` from `packages/db`). The `/mcp/pr-review` tools fail until it is.
+- ⏳ Nothing sets `merge_approvals.status = 'approved'` yet (no Manage-tab or API route), so in `approval_required` mode merges stay pending. The "verified" `maintainer_login` on policy updates is a typed name checked against `org_roles`, not proof of identity.
 - ⏳ Dev A: `/webhooks/github` star awarding (still only verifies and logs), `/cron/sweep`, maintainer routes (schedule, patch/delete challenge, seasons, api-keys) all still return 501.
 - ⏳ `org_roles` is read as-is; nothing refreshes maintainer status from GitHub permissions yet. `/me.orgs` lists every org with an active season, so any signed-in user can join.
 
