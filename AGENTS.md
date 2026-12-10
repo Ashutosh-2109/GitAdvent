@@ -33,7 +33,7 @@ pnpm monorepo. Stay inside the folder you're asked to work on.
 | `apps/extension` | Dev A | WXT (MV3) + React: `entrypoints/` (background, popup, sidepanel, github.content), `src/` (api client, hooks, views, github DOM) |
 | `apps/api` | Dev A | Hono API on Vercel: auth, claims, stars, webhooks, cron |
 | `packages/core` | Dev A, except `scheduling/` + `merge-policy/` (Dev B) | Server services shared by the API and MCP (Supabase, GitHub App) |
-| `apps/mcp` | Dev B | Hosted MCP servers (Streamable HTTP) for maintainers' agents: Issue Maintainer at `/mcp`, PR Review & Merge at `/mcp/pr-review` |
+| `apps/mcp` | Dev B | MCP servers (Streamable HTTP) for maintainers' agents: Issue Maintainer at `/mcp`, PR Review & Merge at `/mcp/pr-review`. Its Hono app is mounted into `apps/api`, so it deploys with the API (no Vercel project of its own) |
 
 ## Rules agents must follow
 
@@ -72,7 +72,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - **content script → background → API.** Content scripts can't call our API directly. Typed messages are defined in `src/messaging/protocol.ts`.
 - **Refresh signal:** `dataVersion` in `chrome.storage` (`src/session.ts`). It's bumped after every action and by a 60s alarm, and every view and the content script refetch when it changes.
 - **GitHub → `apps/api /webhooks/github`.** Deduped on `webhook_deliveries` (a repeat answers 200 and does nothing; a failed delivery is forgotten so "Redeliver" retries it). PR opened, edited or reopened finds the linked issues (installation GraphQL `closingIssuesReferences`, else `parseClosingRefs`) and runs `evaluatePrLinked`: star 1, claim `pr_linked`, challenge `pr_open`, claim comment edited, `mergePolicy.onPullRequestLinked`. Merged runs `evaluatePrMerged`: star 2, challenge `merged`, claim `done`. Closed unmerged releases the claim pinned to that PR and reopens the challenge (PR star kept). `issues.closed` closes the challenge (never over `merged`); `installation*` upserts orgs and repos. Stars are idempotent through unique(member, challenge, kind).
-- **Maintainer's agent → `apps/mcp`.** Bearer API key, then `@gitadvent/core` scheduling (`/mcp`) or `mergeAgent` (`/mcp/pr-review`). The Manage tab uses the same scheduling functions.
+- **Maintainer's agent → `apps/mcp`**, served by the API deployment at https://gitadvent-api.vercel.app/mcp and `/mcp/pr-review` (`apps/api/src/app.ts` mounts `@gitadvent/mcp/app` before the member router). Bearer API key (`api_keys`), then `@gitadvent/core` scheduling (`/mcp`) or `mergeAgent` (`/mcp/pr-review`). The Manage tab uses the same scheduling functions. Setup: [docs/mcp-setup.md](docs/mcp-setup.md).
 
 ## Current status (update this section as work lands)
 
@@ -81,7 +81,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - ✅ Deployed on Vercel from `main` of the prayagxplorer fork: API at https://gitadvent-api.vercel.app (esbuild bundle, see `apps/api/vercel.json`), Ladle gallery at https://gitadvent-ui.vercel.app. The GitHub App webhook points at the API. **Deploys:** Vercel builds from the mirror fork `prayagxplorer/GitAdvent`, whose `main` is synced from this repo's `main` every ~10 min (fork Actions → "Sync from upstream" → Run workflow to deploy now). Always push here, never to the fork. After a key rotation run `node scripts/vercel-env-sync.mjs`; after a URL change run `pnpm --filter @gitadvent/core set:webhook <api url>`.
 - ✅ Supabase schema v1 migrated; `pnpm seed:demo` seeds "Winter Season 2026" from real issues #1–#12 of prayagxplorer/VIT.alumni.
 - ✅ Extension builds against the live API (`VITE_MOCK=0`). The ID is pinned to `ccjlomdhaabkchcnffommkcgkeeklhpj` through `EXTENSION_KEY` (`wxt.config.ts` loads `.env` itself). Teammate install and troubleshooting: `docs/testing-live.md`.
-- ✅ MCP server and scheduling service merged (#2).
+- ✅ MCP server and scheduling service merged (#2). **Live** on the API deployment: https://gitadvent-api.vercel.app/mcp (Issue Maintainer) and https://gitadvent-api.vercel.app/mcp/pr-review. Keys come from `pnpm --filter @gitadvent/mcp create-key <org>` or the Manage tab; connecting Claude Code and a recurring `plan_season` run are covered in `docs/mcp-setup.md`.
 - ✅ PR Review & Merge Agent MCP (`/mcp/pr-review`) merged (#5): PR discovery, review, comments, policy-gated merge and close, plus `merge_policies` / `merge_approvals` / `merge_agent_activity` tables.
 - ⏳ Migration `20261210000000_pr_merge_agent.sql` is not applied to Supabase yet (`npx supabase db push` from `packages/db`). The `/mcp/pr-review` tools fail until it is.
 - ⏳ Nothing sets `merge_approvals.status = 'approved'` yet (no Manage-tab or API route), so in `approval_required` mode merges stay pending. The "verified" `maintainer_login` on policy updates is a typed name checked against `org_roles`, not proof of identity.
@@ -89,7 +89,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - ✅ Maintainer routes (Manage tab) are live in `apps/api/src/routes/manage.ts`: `GET /seasons/:id/schedule`, `PATCH`/`DELETE /challenges/:id`, `POST /orgs/:org/seasons`, `POST /orgs/:org/api-keys`. Each answers 403 unless `org_roles` says maintainer, and writes go through `@gitadvent/core` `scheduling` / `createOrgApiKey`. Tested in `apps/api/test/manage.test.ts`.
 - ✅ `org_roles` refresh in `apps/api/src/roles.ts` (`syncOrgRoles`): `/me` and every maintainer route re-check rows older than 1h. Owner of a personal-account "org" (the demo) = maintainer; for real orgs, org membership role `admin` = maintainer (installation token, needs the Members read permission). If GitHub can't answer, the cached row is kept. `/me.orgs` = orgs with an active season plus installed orgs the member maintains.
 - ⏳ `PATCH /seasons/:id` still returns 501: `packages/shared/src/api.ts` has no `SeasonPatch` schema (contract change, both devs), and core has no update-season function. Until then a season created from the Manage tab stays `draft`, and the Manage tab (which reads the *active* season via `/orgs/:org/today`) keeps showing the create form. Set `status = 'active'` by hand in Supabase, or have the MCP agent's `create_season` create it with `status: "active"`.
-- ⏳ Dev A: `/cron/sweep` still returns 501.
+- ✅ `POST /cron/sweep` (`apps/api/src/routes/cron.ts`, `Authorization: Bearer $CRON_SECRET`) flips dead `active` claims to `expired` (shared `isClaimLive`) and edits their comments as the member (`buildExpiredComment`). It's a side effect only: expiry is already derived from `expires_at`. Scheduled every 15 min by the Vercel Schedule `cron-sweep` (path target, POST) in `apps/api/vercel.json`; 15 min is the Hobby minimum, so comments can lag expiry by up to ~30 min with jitter. Follow-up if that matters: Supabase `pg_cron` + `pg_net` calling it every 5 min, or a Pro plan. Tested in `apps/api/test/sweep.test.ts`.
 
 ## Defaults already decided (don't re-ask)
 

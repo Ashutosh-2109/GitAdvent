@@ -17,6 +17,9 @@ importers:
       '@gitadvent/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@gitadvent/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@gitadvent/shared':
         specifier: workspace:*
         version: link:../../packages/shared

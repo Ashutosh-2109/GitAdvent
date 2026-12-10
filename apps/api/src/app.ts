@@ -3,12 +3,14 @@
  * packages/shared/src/api.ts — keep them in sync.
  * Handlers marked notImplemented are still to build.
  */
+import { app as mcp } from "@gitadvent/mcp/app";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
 import { exchange } from "./routes/auth";
 import { claim, release, renew } from "./routes/claims";
+import { sweep } from "./routes/cron";
 import { createApiKey, createSeason, deleteChallenge, patchChallenge, schedule } from "./routes/manage";
 import { me, repoChallenges, today } from "./routes/reads";
 import { calendar, leaderboard } from "./routes/seasons";
@@ -16,8 +18,10 @@ import { githubWebhook } from "./routes/webhooks";
 
 export const app = new Hono();
 
-// The extension calls us from chrome-extension://<id>.
-app.use("*", cors({ origin: (origin) => (origin.startsWith("chrome-extension://") ? origin : null) }));
+// The extension calls us from chrome-extension://<id>. /mcp answers its own
+// CORS (any origin) in apps/mcp, so it skips this one.
+const extensionCors = cors({ origin: (origin) => (origin.startsWith("chrome-extension://") ? origin : null) });
+app.use("*", (c, next) => (isMcpPath(c.req.path) ? next() : extensionCors(c, next)));
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
@@ -27,6 +31,12 @@ app.onError((err, c) => {
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
+
+// ---------- MCP servers for maintainers' agents (apps/mcp) ----------
+// /mcp (Issue Maintainer) and /mcp/pr-review, with their own API-key auth.
+// After /health (apps/mcp has one too; ours wins) and before member, whose
+// requireSession would answer /mcp with "Sign in with GitHub first".
+app.route("/", mcp);
 
 // ---------- auth ----------
 app.post("/auth/github/exchange", exchange);
@@ -55,8 +65,12 @@ member.post("/orgs/:org/api-keys", createApiKey);
 app.post("/webhooks/github", githubWebhook);
 
 // ---------- cron ----------
-app.post("/cron/sweep", notImplemented("sweep"));
+app.post("/cron/sweep", sweep);
 
 // Mounted last: member's requireSession runs on "*", so anything registered
-// after this line (webhooks, cron) would be rejected as unauthenticated.
+// after this line (webhooks, cron, mcp) would be rejected as unauthenticated.
 app.route("/", member);
+
+function isMcpPath(path: string) {
+  return path === "/mcp" || path.startsWith("/mcp/");
+}

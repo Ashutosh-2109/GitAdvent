@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "schedules": {
+    "cron-sweep": {
+      "schedule": "*/15 * * * *",
+      "path": "/cron/sweep",
+      "requestMethod": "POST"
+    }
+  }
 }
