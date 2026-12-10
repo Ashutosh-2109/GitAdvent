@@ -1,7 +1,7 @@
 # AGENTS.md — read this first
 
 Onboarding for AI coding agents (Claude Code, Cursor, Copilot, Codex, …) and new teammates.
-Full design rationale: [docs/architecture.md](docs/architecture.md). This file is the working rules.
+Full design rationale: [docs/architecture.md](docs/architecture.md). Live demo script and pre-demo checklist: [docs/demo.md](docs/demo.md). This file is the working rules.
 
 ## What we're building
 
@@ -54,12 +54,13 @@ pnpm monorepo. Stay inside the folder you're asked to work on.
 
 ```bash
 pnpm install
-pnpm test                 # vitest — packages/shared rules
+pnpm test                 # vitest — packages/shared rules + apps/api (webhook, manage, sweep)
 pnpm typecheck            # all packages
 pnpm ui                   # Ladle: every UI component with fixtures (designers start here)
 pnpm dev:ext              # extension dev build in Chrome (set VITE_MOCK=1 in apps/extension/.env to skip the backend)
 pnpm dev:api              # API on http://localhost:8787 (reads root .env)
 pnpm db:types             # regenerate packages/db/src/database.types.ts from Supabase
+pnpm seed:demo            # (re)seed the live demo season; --reset wipes its challenges/claims/stars first, --unlock-in N makes a spare issue unlock in N min
 ```
 
 Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `apps/extension`, also run `pnpm --filter @gitadvent/extension build`.
@@ -83,19 +84,20 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 - ✅ Extension builds against the live API (`VITE_MOCK=0`). The ID is pinned to `ccjlomdhaabkchcnffommkcgkeeklhpj` through `EXTENSION_KEY` (`wxt.config.ts` loads `.env` itself). Teammate install and troubleshooting: `docs/testing-live.md`.
 - ✅ MCP server and scheduling service merged (#2). **Live** on the API deployment: https://gitadvent-api.vercel.app/mcp (Issue Maintainer) and https://gitadvent-api.vercel.app/mcp/pr-review. Keys come from `pnpm --filter @gitadvent/mcp create-key <org>` or the Manage tab; connecting Claude Code and a recurring `plan_season` run are covered in `docs/mcp-setup.md`.
 - ✅ PR Review & Merge Agent MCP (`/mcp/pr-review`) merged (#5): PR discovery, review, comments, policy-gated merge and close, plus `merge_policies` / `merge_approvals` / `merge_agent_activity` tables.
-- ⏳ Migration `20261210000000_pr_merge_agent.sql` is not applied to Supabase yet (`npx supabase db push` from `packages/db`). The `/mcp/pr-review` tools fail until it is.
+- ✅ Migration `20261210000000_pr_merge_agent.sql` is applied: `merge_policies`, `merge_approvals` and `merge_agent_activity` exist on the live Supabase (read-only check, 10 Dec). The `/mcp/pr-review` tools have not been exercised against a real PR yet.
 - ⏳ Nothing sets `merge_approvals.status = 'approved'` yet (no Manage-tab or API route), so in `approval_required` mode merges stay pending. The "verified" `maintainer_login` on policy updates is a typed name checked against `org_roles`, not proof of identity.
-- ✅ `/webhooks/github` awards stars and moves claims/challenges: `apps/api/src/routes/webhooks.ts`, tested by replaying payloads in `apps/api/test/` (`pnpm test`). Not handled yet: `issues.reopened`; claims on an issue closed by hand stay live until they expire; `pull_requests.challenge_id` keeps only the last challenge when one PR closes several; a PR closed unmerged edits the claim comment with the generic "released" text (a PR-specific text would need a new shared comment rule).
+- ✅ `/webhooks/github` awards stars and moves claims/challenges: `apps/api/src/routes/webhooks.ts`, tested by replaying payloads in `apps/api/test/` (`pnpm test`). **Not yet run end to end on real GitHub**: as of 10 Dec no `pull_request` delivery has reached the API (the App is subscribed to `issues` + `pull_request`); the dry run in `docs/demo.md` is the first live test. Not handled yet: `issues.reopened`; claims on an issue closed by hand stay live until they expire; `pull_requests.challenge_id` keeps only the last challenge when one PR closes several; a PR closed unmerged edits the claim comment with the generic "released" text (a PR-specific text would need a new shared comment rule).
 - ✅ Maintainer routes (Manage tab) are live in `apps/api/src/routes/manage.ts`: `GET /seasons/:id/schedule`, `PATCH`/`DELETE /challenges/:id`, `POST /orgs/:org/seasons`, `POST /orgs/:org/api-keys`. Each answers 403 unless `org_roles` says maintainer, and writes go through `@gitadvent/core` `scheduling` / `createOrgApiKey`. Tested in `apps/api/test/manage.test.ts`.
 - ✅ `org_roles` refresh in `apps/api/src/roles.ts` (`syncOrgRoles`): `/me` and every maintainer route re-check rows older than 1h. Owner of a personal-account "org" (the demo) = maintainer; for real orgs, org membership role `admin` = maintainer (installation token, needs the Members read permission). If GitHub can't answer, the cached row is kept. `/me.orgs` = orgs with an active season plus installed orgs the member maintains.
 - ⏳ `PATCH /seasons/:id` still returns 501: `packages/shared/src/api.ts` has no `SeasonPatch` schema (contract change, both devs), and core has no update-season function. Until then a season created from the Manage tab stays `draft`, and the Manage tab (which reads the *active* season via `/orgs/:org/today`) keeps showing the create form. Set `status = 'active'` by hand in Supabase, or have the MCP agent's `create_season` create it with `status: "active"`.
 - ✅ `POST /cron/sweep` (`apps/api/src/routes/cron.ts`, `Authorization: Bearer $CRON_SECRET`) flips dead `active` claims to `expired` (shared `isClaimLive`) and edits their comments as the member (`buildExpiredComment`). It's a side effect only: expiry is already derived from `expires_at`. Scheduled every 15 min by the Vercel Schedule `cron-sweep` (path target, POST) in `apps/api/vercel.json`; 15 min is the Hobby minimum, so comments can lag expiry by up to ~30 min with jitter. Follow-up if that matters: Supabase `pg_cron` + `pg_net` calling it every 5 min, or a Pro plan. Tested in `apps/api/test/sweep.test.ts`.
+- ⏳ Live demo (Fri 11 Dec) script and checklist: [docs/demo.md](docs/demo.md). As of 10 Dec: the claimer account (Ashutosh-2109) has no stored GitHub token (not signed in to the extension yet), the stage issue #13 is still scheduled from an MCP test (`pnpm seed:demo --reset` frees it), and the full-flow dry run hasn't happened.
 
 ## Defaults already decided (don't re-ask)
 
 - TypeScript everywhere. Supabase plus Vercel. A GitHub App with webhooks. Hosted MCP.
 - The data model is multi-org ready; the demo uses one org.
-- Maintainer = admin/maintain permission on the GitHub org.
+- Maintainer = owner of a personal-account "org", or `admin` org membership role on a real org (`apps/api/src/roles.ts`). Repo-level maintain permission is not checked.
 - Daily claim length: set by the agent per issue, else E 3h / M 6h / H 12h. Season claims: renew every 24h, capped at `max_claim_days` (default 3).
 - Claim limit: 1 live daily claim plus 1 live season claim per member.
 - A PR closed without merging keeps its PR star, and the issue reopens.

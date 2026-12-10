@@ -9,7 +9,7 @@ The MCP servers in `apps/mcp` are served by the API deployment, so there's nothi
 
 Both take `Authorization: Bearer <api key>`. A key belongs to one org, and every tool is scoped to that org. The full tool list is in [apps/mcp/README.md](../apps/mcp/README.md).
 
-> `/mcp/pr-review` fails until migration `20261210000000_pr_merge_agent.sql` is applied to Supabase (`npx supabase db push` from `packages/db`).
+> `/mcp/pr-review` needs migration `20261210000000_pr_merge_agent.sql`. It is applied on the live Supabase (its tables were present on 10 Dec); for a fresh project run `npx supabase db push` from `packages/db`.
 
 ## 1. Create an API key
 
