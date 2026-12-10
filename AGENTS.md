@@ -78,6 +78,7 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 
 - ✅ Monorepo, shared contract and rules (tested), UI kit with stories, extension skeleton working on mock data.
 - ✅ API skeleton: every route is wired with auth and webhook signature checks; handlers return 501.
+- ✅ Deployed on Vercel: API at https://gitadvent-api.vercel.app (esbuild bundle, see `apps/api/vercel.json`), Ladle gallery at https://gitadvent-ui.vercel.app. The GitHub App webhook points at the API. After a key rotation run `node scripts/vercel-env-sync.mjs`; after a URL change run `pnpm --filter @gitadvent/core set:webhook <api url>`.
 - ⏳ Dev A, Day 1: GitHub sign-in exchange, claim/renew/release with comments, the webhook that awards stars, real data in the extension.
 - ⏳ Designer: Supabase schema v1 (spec in `packages/db/README.md`) and seed.
 - ⏳ Dev B: MCP server, and the scheduling service in `packages/core/src/scheduling/`.
