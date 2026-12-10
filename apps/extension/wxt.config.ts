@@ -1,5 +1,12 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
+
+// WXT only exposes .env to import.meta.env, not to this config, so load it
+// here for EXTENSION_KEY. Variables already set in the shell win.
+const envFile = fileURLToPath(new URL(".env", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
