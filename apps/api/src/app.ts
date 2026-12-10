@@ -43,7 +43,6 @@ member.delete("/challenges/:id", notImplemented("delete challenge"));
 member.post("/orgs/:org/seasons", notImplemented("create season"));
 member.patch("/seasons/:id", notImplemented("update season"));
 member.post("/orgs/:org/api-keys", notImplemented("create api key"));
-app.route("/", member);
 
 // ---------- GitHub webhooks ----------
 app.post("/webhooks/github", async (c) => {
@@ -64,3 +63,7 @@ app.post("/webhooks/github", async (c) => {
 
 // ---------- cron ----------
 app.post("/cron/sweep", notImplemented("sweep"));
+
+// Mounted last: member's requireSession runs on "*", so anything registered
+// after this line (webhooks, cron) would be rejected as unauthenticated.
+app.route("/", member);
