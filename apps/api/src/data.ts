@@ -33,6 +33,10 @@ export function maybe<R extends Res>(res: R, what: string): R["data"] | null {
   return res.data;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Ids in URLs are uuids; anything else would be a Postgres cast error, i.e. a 500. */
+export const isUuid = (s: string | undefined): s is string => !!s && UUID.test(s);
+
 /** Claim statuses that hold the one_live_claim index slot. */
 export const LIVE_CLAIM_STATUSES = ["active", "pr_linked"] as const;
 
@@ -73,7 +77,8 @@ export function toSeason(row: SeasonRow): Season {
   });
 }
 
-export async function loadSeason(seasonId: string): Promise<Season | null> {
+export async function loadSeason(seasonId: string | undefined): Promise<Season | null> {
+  if (!isUuid(seasonId)) return null;
   const row = maybe(await db().from("seasons").select(SEASON_SELECT).eq("id", seasonId).maybeSingle(), "load season");
   return row ? toSeason(row) : null;
 }
