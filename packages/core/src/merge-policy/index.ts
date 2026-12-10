@@ -1,12 +1,13 @@
 /**
- * Auto-merge extension point — owned by Dev B. Feature still being designed.
- *
- * The webhook handler (apps/api) calls these hooks. Today they do nothing.
- * Idea: when a challenge has auto_merge = true (set by the agent via MCP,
- * overridable by maintainers), an AI reviewer may merge the PR once checks pass.
- * The GitHub App already requests contents:write + pull_requests:write so orgs
- * won't need to re-install when this ships.
+ * PR Review & Merge Policy services — owned by Dev B.
+ * Exposes both the webhook hooks (`mergePolicy`) and the full PR discovery,
+ * analysis, eligibility, merge execution, and policy/audit services for apps/mcp.
  */
+export * from "./types";
+export * from "./discovery";
+export * from "./review";
+export * from "./policy-store";
+
 export type LinkedPr = { repo: string; number: number; authorLogin: string; headSha: string };
 export type MergeChallenge = { id: string; autoMerge: boolean; installationId: number };
 

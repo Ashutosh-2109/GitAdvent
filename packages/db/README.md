@@ -38,6 +38,9 @@ Use `uuid` primary keys (`id uuid primary key default gen_random_uuid()`) and `c
 | `stars` | member_id, season_id, challenge_id, kind (`pr` / `merge`), track (`easy` / `medium` / `hard` / `season`), earned_at, earned_on date | unique(member_id, challenge_id, kind) |
 | `api_keys` | org_id, created_by → members, key_hash text, prefix text, last_used_at, revoked_at | |
 | `webhook_deliveries` | delivery_id text **primary key**, event text, received_at | |
+| `merge_policies` | org_id, repo_id null, merge_mode (`approval_required` / `autonomous`), allowed_merge_methods, required_ci_checks, require_linked_issue, require_human_review, high_risk_requires_review, allow_close_pr, allowed_repositories, max_changed_files, max_diff_size, policy_version | partial unique indexes for org default (`repo_id is null`) and repo override |
+| `merge_approvals` | org_id, repo_id, pr_number, head_sha, status (`pending` / `approved` / `rejected` / `expired`), review_summary, recommendation, blockers, approved_by, decided_at | unique(repo_id, pr_number, head_sha) |
+| `merge_agent_activity` | org_id, repo_id, repo_full_name, pr_number, head_sha, actor, action, decision, outcome, policy_version, approval_id, details | audit log for PR Review & Merge Agent |
 
 Also add a view, `leaderboard`, with one row per (season_id, track, member_id): `star_count` and `last_star_at`. Add an "overall" variant across tracks.
 
