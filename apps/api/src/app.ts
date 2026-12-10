@@ -8,6 +8,8 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { githubApp } from "@gitadvent/core";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
+import { exchange } from "./routes/auth";
+import { me, repoChallenges, today } from "./routes/reads";
 
 export const app = new Hono();
 
@@ -16,20 +18,21 @@ app.use("*", cors({ origin: (origin) => (origin.startsWith("chrome-extension://"
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
-  console.error(err);
+  // Message + stack only: Octokit errors carry request bodies and headers.
+  console.error(err instanceof Error ? (err.stack ?? `${err.name}: ${err.message}`) : "non-Error thrown");
   return c.json({ code: "github_error", message: "Something went wrong" }, 500);
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
 
 // ---------- auth ----------
-app.post("/auth/github/exchange", notImplemented("auth exchange"));
+app.post("/auth/github/exchange", exchange);
 
 // ---------- member (signed in) ----------
 const member = new Hono<AuthEnv>().use(requireSession);
-member.get("/me", notImplemented("GET /me"));
-member.get("/orgs/:org/today", notImplemented("GET today"));
-member.get("/repos/:owner/:repo/challenges", notImplemented("GET repo challenges"));
+member.get("/me", me);
+member.get("/orgs/:org/today", today);
+member.get("/repos/:owner/:repo/challenges", repoChallenges);
 member.post("/challenges/:id/claim", notImplemented("claim"));
 member.post("/claims/:id/renew", notImplemented("renew"));
 member.post("/claims/:id/release", notImplemented("release"));
