@@ -11,7 +11,9 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "db:types": "pnpm --filter @gitadvent/db db:types"
+    "db:types": "pnpm --filter @gitadvent/db db:types",
+    "check:setup": "pnpm --filter @gitadvent/core check:setup",
+    "seed:demo": "pnpm --filter @gitadvent/core seed:demo"
   },
   "devDependencies": {
     "typescript": "~5.9.3"

@@ -8,6 +8,10 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { githubApp } from "@gitadvent/core";
 import { notImplemented, requireSession, type AuthEnv } from "./http";
+import { exchange } from "./routes/auth";
+import { claim, release, renew } from "./routes/claims";
+import { me, repoChallenges, today } from "./routes/reads";
+import { calendar, leaderboard } from "./routes/seasons";
 
 export const app = new Hono();
 
@@ -16,25 +20,26 @@ app.use("*", cors({ origin: (origin) => (origin.startsWith("chrome-extension://"
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
-  console.error(err);
+  // Message + stack only: Octokit errors carry request bodies and headers.
+  console.error(err instanceof Error ? (err.stack ?? `${err.name}: ${err.message}`) : "non-Error thrown");
   return c.json({ code: "github_error", message: "Something went wrong" }, 500);
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
 
 // ---------- auth ----------
-app.post("/auth/github/exchange", notImplemented("auth exchange"));
+app.post("/auth/github/exchange", exchange);
 
 // ---------- member (signed in) ----------
 const member = new Hono<AuthEnv>().use(requireSession);
-member.get("/me", notImplemented("GET /me"));
-member.get("/orgs/:org/today", notImplemented("GET today"));
-member.get("/repos/:owner/:repo/challenges", notImplemented("GET repo challenges"));
-member.post("/challenges/:id/claim", notImplemented("claim"));
-member.post("/claims/:id/renew", notImplemented("renew"));
-member.post("/claims/:id/release", notImplemented("release"));
-member.get("/seasons/:id/leaderboard", notImplemented("leaderboard"));
-member.get("/seasons/:id/calendar", notImplemented("calendar"));
+member.get("/me", me);
+member.get("/orgs/:org/today", today);
+member.get("/repos/:owner/:repo/challenges", repoChallenges);
+member.post("/challenges/:id/claim", claim);
+member.post("/claims/:id/renew", renew);
+member.post("/claims/:id/release", release);
+member.get("/seasons/:id/leaderboard", leaderboard);
+member.get("/seasons/:id/calendar", calendar);
 
 // ---------- maintainers (also check org_roles) ----------
 member.get("/seasons/:id/schedule", notImplemented("schedule"));
@@ -43,7 +48,6 @@ member.delete("/challenges/:id", notImplemented("delete challenge"));
 member.post("/orgs/:org/seasons", notImplemented("create season"));
 member.patch("/seasons/:id", notImplemented("update season"));
 member.post("/orgs/:org/api-keys", notImplemented("create api key"));
-app.route("/", member);
 
 // ---------- GitHub webhooks ----------
 app.post("/webhooks/github", async (c) => {
@@ -64,3 +68,7 @@ app.post("/webhooks/github", async (c) => {
 
 // ---------- cron ----------
 app.post("/cron/sweep", notImplemented("sweep"));
+
+// Mounted last: member's requireSession runs on "*", so anything registered
+// after this line (webhooks, cron) would be rejected as unauthenticated.
+app.route("/", member);

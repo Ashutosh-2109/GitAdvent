@@ -3,13 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p ." },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "check:setup": "tsx --env-file=../../.env scripts/check-setup.ts",
+    "seed:demo": "tsx --env-file=../../.env scripts/seed-demo.ts",
+    "set:webhook": "tsx --env-file=../../.env scripts/set-webhook-url.ts"
+  },
   "dependencies": {
     "@gitadvent/db": "workspace:*",
     "@gitadvent/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.120.0",
-    "@octokit/app": "^16.1.5"
+    "@octokit/app": "^16.1.5",
+    "@supabase/supabase-js": "^2.120.0"
   },
-  "devDependencies": { "@types/node": "^24.0.0" }
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15"
+  }
 }

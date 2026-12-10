@@ -77,11 +77,13 @@ Before you finish a change, run `pnpm typecheck && pnpm test`. If you touched `a
 ## Current status (update this section as work lands)
 
 - ✅ Monorepo, shared contract and rules (tested), UI kit with stories, extension skeleton working on mock data.
-- ✅ API skeleton: every route is wired with auth and webhook signature checks; handlers return 501.
-- ⏳ Dev A, Day 1: GitHub sign-in exchange, claim/renew/release with comments, the webhook that awards stars, real data in the extension.
-- ⏳ Designer: Supabase schema v1 (spec in `packages/db/README.md`) and seed.
-- ⏳ Dev B: MCP server, and the scheduling service in `packages/core/src/scheduling/`.
-- ⏳ GitHub App setup: `docs/github-app.md`.
+- ✅ API member routes are live: `/auth/github/exchange` (GitHub App user token stored in `github_tokens`, refreshed by `userOctokit()` in `packages/core/src/github/user-tokens.ts`), `/me`, `/orgs/:org/today`, `/repos/:owner/:repo/challenges`, claim/renew/release (comment posted and edited as the member; rolled back if GitHub refuses), `/seasons/:id/leaderboard` and `/calendar`. Row → contract mapping is in `apps/api/src/data.ts`, handlers in `apps/api/src/routes/`.
+- ✅ Deployed on Vercel from `main` of the prayagxplorer fork: API at https://gitadvent-api.vercel.app (esbuild bundle, see `apps/api/vercel.json`), Ladle gallery at https://gitadvent-ui.vercel.app. The GitHub App webhook points at the API. **Deploys:** Vercel builds from the mirror fork `prayagxplorer/GitAdvent`, whose `main` is synced from this repo's `main` every ~10 min (fork Actions → "Sync from upstream" → Run workflow to deploy now). Always push here, never to the fork. After a key rotation run `node scripts/vercel-env-sync.mjs`; after a URL change run `pnpm --filter @gitadvent/core set:webhook <api url>`.
+- ✅ Supabase schema v1 migrated; `pnpm seed:demo` seeds "Winter Season 2026" from real issues #1–#12 of prayagxplorer/VIT.alumni.
+- ✅ Extension builds against the live API (`VITE_MOCK=0`). The ID is pinned to `ccjlomdhaabkchcnffommkcgkeeklhpj` through `EXTENSION_KEY` (`wxt.config.ts` loads `.env` itself). Teammate install and troubleshooting: `docs/testing-live.md`.
+- ✅ MCP server and scheduling service merged (#2).
+- ⏳ Dev A: `/webhooks/github` star awarding (still only verifies and logs), `/cron/sweep`, maintainer routes (schedule, patch/delete challenge, seasons, api-keys) all still return 501.
+- ⏳ `org_roles` is read as-is; nothing refreshes maintainer status from GitHub permissions yet. `/me.orgs` lists every org with an active season, so any signed-in user can join.
 
 ## Defaults already decided (don't re-ask)
 
