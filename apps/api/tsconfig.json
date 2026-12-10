@@ -1,5 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2022"], "types": ["node"] },
+  // "module" is repeated from the base on purpose: Vercel's Node builder reads this
+  // file without resolving "extends", and when "module" is missing it forces
+  // module=NodeNext + strict=false, which breaks type-checking of @gitadvent/shared.
+  "compilerOptions": { "module": "ESNext", "lib": ["ES2022"], "types": ["node"] },
   "include": ["src"]
 }
