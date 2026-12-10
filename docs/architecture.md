@@ -108,13 +108,20 @@ All bodies are zod schemas exported from `packages/shared/src/api.ts`, and the e
 - `merge-policy/` is owned by Dev B and is the **auto-merge extension point**. The webhook handler calls `onPullRequestLinked(challenge, pr)` and `onChecksCompleted(...)`, which do nothing for now. A future version will merge when `challenge.auto_merge` is set and the AI reviewer and checks pass. We ask for `contents: write` and `pull_requests: write` up front so orgs don't have to reinstall the app later.
 
 ## apps/mcp (Dev B)
-- Serves Streamable HTTP at `/mcp` and authenticates with `Authorization: Bearer <api key>`, which `api_keys` maps to an org.
-- Tools (Issue Maintainer MCP):
+- Serves Streamable HTTP at `/mcp` (Issue Maintainer MCP) and `/mcp/pr-review` (PR Review & Merge Agent MCP), authenticating with `Authorization: Bearer <api key>` mapped to an org via `api_keys`.
+- **Issue Maintainer MCP (`/mcp`) tools:**
   - **Discovery:** `list_org_repos`, `list_open_issues`, `get_issue_details`, `get_repository_info`, `get_issue_activity`
   - **Analysis & quality:** `analyze_issue`, `classify_issue`, `generate_issue_summary`, `validate_issue_quality`
   - **Scheduling & seasons:** `get_seasons`, `create_season`, `schedule_issue`, `bulk_schedule_issues`, `get_scheduled_issues`, `update_schedule`, `remove_scheduled_issue`
   - **Monitoring:** `get_season_status`, `get_unclaimed_issues`, `get_expired_claims`, `check_issue_status`, `reschedule_conflicts`
-- Prompt: `plan_season`, a difficulty rubric and scheduling guidance. A maintainer's scheduled task just says "use the gitadvent plan_season prompt for season X".
+  - **Prompt:** `plan_season`
+- **PR Review & Merge Agent MCP (`/mcp/pr-review`) tools:**
+  - **Discovery:** `list_open_prs`, `get_pr_details`, `get_pr_diff`, `get_pr_commits`, `get_pr_reviews`
+  - **Analysis & review:** `analyze_pr_changes`, `check_pr_quality`, `check_pr_security`, `check_pr_tests`, `generate_pr_review`, `submit_pr_review`
+  - **Eligibility & decision:** `check_merge_conflicts`, `check_branch_protection`, `check_merge_eligibility`, `evaluate_merge_decision`
+  - **Execution:** `merge_pull_request`, `request_pr_changes`, `add_pr_comment`, `close_pull_request`
+  - **Policy & audit:** `get_merge_policy`, `update_merge_policy`, `get_pending_merge_approvals`, `get_merge_agent_activity`
+  - **Prompt:** `review_pr`
 - `docs/mcp-setup.md` covers `claude mcp add --transport http gitadvent <url> --header "Authorization: Bearer …"` and how to set up a recurring Claude Code task.
 
 ## apps/extension (Dev A) — WXT

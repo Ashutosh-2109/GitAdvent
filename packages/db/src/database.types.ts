@@ -116,6 +116,102 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"merge_agent_activity": {
+                  Row: {
+                    "action": string,"actor": string,"approval_id": string | null,"created_at": string,"decision": string | null,"details": NonNullable<Json>,"head_sha": string | null,"id": string,"org_id": string,"outcome": string,"policy_version": number | null,"pr_number": number | null,"repo_full_name": string | null,"repo_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor": string,"approval_id"?: string | null,"created_at"?: string,"decision"?: string | null,"details"?: NonNullable<Json>,"head_sha"?: string | null,"id"?: string,"org_id": string,"outcome": string,"policy_version"?: number | null,"pr_number"?: number | null,"repo_full_name"?: string | null,"repo_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string,"approval_id"?: string | null,"created_at"?: string,"decision"?: string | null,"details"?: NonNullable<Json>,"head_sha"?: string | null,"id"?: string,"org_id"?: string,"outcome"?: string,"policy_version"?: number | null,"pr_number"?: number | null,"repo_full_name"?: string | null,"repo_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "merge_agent_activity_approval_id_fkey"
+      columns: ["approval_id"]
+isOneToOne: false
+      referencedRelation: "merge_approvals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_agent_activity_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_agent_activity_repo_id_fkey"
+      columns: ["repo_id"]
+isOneToOne: false
+      referencedRelation: "repos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"merge_approvals": {
+                  Row: {
+                    "approved_by": string | null,"blockers": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision_note": string | null,"head_sha": string,"id": string,"org_id": string,"pr_number": number,"pr_url": string,"recommendation": string | null,"repo_id": string,"requested_by": string,"review_summary": string,"status": Database["public"]['Enums']["merge_approval_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_by"?: string | null,"blockers"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision_note"?: string | null,"head_sha": string,"id"?: string,"org_id": string,"pr_number": number,"pr_url"?: string,"recommendation"?: string | null,"repo_id": string,"requested_by"?: string,"review_summary"?: string,"status"?: Database["public"]['Enums']["merge_approval_status"]
+                  }
+                  Update: {
+                    "approved_by"?: string | null,"blockers"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision_note"?: string | null,"head_sha"?: string,"id"?: string,"org_id"?: string,"pr_number"?: number,"pr_url"?: string,"recommendation"?: string | null,"repo_id"?: string,"requested_by"?: string,"review_summary"?: string,"status"?: Database["public"]['Enums']["merge_approval_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "merge_approvals_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_approvals_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_approvals_repo_id_fkey"
+      columns: ["repo_id"]
+isOneToOne: false
+      referencedRelation: "repos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"merge_policies": {
+                  Row: {
+                    "allow_close_pr": boolean,"allowed_merge_methods": (string)[],"allowed_repositories": (string)[],"created_at": string,"high_risk_requires_review": boolean,"id": string,"max_changed_files": number | null,"max_diff_size": number | null,"merge_mode": Database["public"]['Enums']["merge_mode"],"org_id": string,"policy_version": number,"repo_id": string | null,"require_human_review": boolean,"require_linked_issue": boolean,"required_ci_checks": (string)[],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_close_pr"?: boolean,"allowed_merge_methods"?: (string)[],"allowed_repositories"?: (string)[],"created_at"?: string,"high_risk_requires_review"?: boolean,"id"?: string,"max_changed_files"?: number | null,"max_diff_size"?: number | null,"merge_mode"?: Database["public"]['Enums']["merge_mode"],"org_id": string,"policy_version"?: number,"repo_id"?: string | null,"require_human_review"?: boolean,"require_linked_issue"?: boolean,"required_ci_checks"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "allow_close_pr"?: boolean,"allowed_merge_methods"?: (string)[],"allowed_repositories"?: (string)[],"created_at"?: string,"high_risk_requires_review"?: boolean,"id"?: string,"max_changed_files"?: number | null,"max_diff_size"?: number | null,"merge_mode"?: Database["public"]['Enums']["merge_mode"],"org_id"?: string,"policy_version"?: number,"repo_id"?: string | null,"require_human_review"?: boolean,"require_linked_issue"?: boolean,"required_ci_checks"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "merge_policies_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_policies_repo_id_fkey"
+      columns: ["repo_id"]
+isOneToOne: false
+      referencedRelation: "repos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "merge_policies_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"org_roles": {
                   Row: {
                     "checked_at": string,"created_at": string,"id": string,"member_id": string,"org_id": string,"role": Database["public"]['Enums']["org_role"]
@@ -297,7 +393,7 @@ isOneToOne: false
             [_ in never]: never
           }
           Enums: {
-            "challenge_source": "agent"|"maintainer","challenge_status": "open"|"pr_open"|"merged"|"closed","challenge_type": "daily"|"season","claim_status": "active"|"pr_linked"|"released"|"expired"|"done","difficulty": "easy"|"medium"|"hard","org_role": "maintainer"|"member","season_status": "draft"|"active"|"ended","star_kind": "pr"|"merge","track": "easy"|"medium"|"hard"|"season"
+            "challenge_source": "agent"|"maintainer","challenge_status": "open"|"pr_open"|"merged"|"closed","challenge_type": "daily"|"season","claim_status": "active"|"pr_linked"|"released"|"expired"|"done","difficulty": "easy"|"medium"|"hard","merge_approval_status": "pending"|"approved"|"rejected"|"expired","merge_mode": "approval_required"|"autonomous","org_role": "maintainer"|"member","season_status": "draft"|"active"|"ended","star_kind": "pr"|"merge","track": "easy"|"medium"|"hard"|"season"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -413,7 +509,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "challenge_source": ["agent", "maintainer"],"challenge_status": ["open", "pr_open", "merged", "closed"],"challenge_type": ["daily", "season"],"claim_status": ["active", "pr_linked", "released", "expired", "done"],"difficulty": ["easy", "medium", "hard"],"org_role": ["maintainer", "member"],"season_status": ["draft", "active", "ended"],"star_kind": ["pr", "merge"],"track": ["easy", "medium", "hard", "season"]
+            "challenge_source": ["agent", "maintainer"],"challenge_status": ["open", "pr_open", "merged", "closed"],"challenge_type": ["daily", "season"],"claim_status": ["active", "pr_linked", "released", "expired", "done"],"difficulty": ["easy", "medium", "hard"],"merge_approval_status": ["pending", "approved", "rejected", "expired"],"merge_mode": ["approval_required", "autonomous"],"org_role": ["maintainer", "member"],"season_status": ["draft", "active", "ended"],"star_kind": ["pr", "merge"],"track": ["easy", "medium", "hard", "season"]
           }
         }
 } as const

@@ -1,31 +1,34 @@
 /**
- * GitAdvent Issue Maintainer MCP server (Streamable HTTP at /mcp).
- * Stateless transport per request so it deploys cleanly on Vercel serverless
- * and runs locally via @hono/node-server.
+ * GitAdvent MCP servers (Streamable HTTP, stateless for Vercel & Node):
+ *   - /mcp (alias /mcp/maintainer): Issue Maintainer MCP
+ *   - /mcp/pr-review:               PR Review & Merge Agent MCP
  */
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { authenticateApiKey, type AuthenticatedOrg } from "@gitadvent/core";
-import { Hono } from "hono";
+import { authenticateApiKey, type AuthenticatedOrg, type scheduling } from "@gitadvent/core";
+import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { createMcpServer } from "./server";
+import { createMcpServer, createPrReviewMcpServer } from "./server";
 
 type McpEnv = { Variables: { auth: AuthenticatedOrg } };
 
 export const app = new Hono<McpEnv>();
 
-app.use(
-  "/mcp",
-  cors({
-    origin: "*",
-    allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "mcp-session-id", "mcp-protocol-version"],
-    exposeHeaders: ["mcp-session-id"],
-  }),
+const corsMiddleware = cors({
+  origin: "*",
+  allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+  allowHeaders: ["Content-Type", "Authorization", "mcp-session-id", "mcp-protocol-version"],
+  exposeHeaders: ["mcp-session-id"],
+});
+
+app.use("/mcp", corsMiddleware);
+app.use("/mcp/*", corsMiddleware);
+
+app.get("/health", (c) =>
+  c.json({ ok: true, service: "gitadvent-mcp", endpoints: ["/mcp", "/mcp/pr-review"] }),
 );
 
-app.get("/health", (c) => c.json({ ok: true, service: "gitadvent-mcp" }));
-
-app.use("/mcp", async (c, next) => {
+async function requireApiKey(c: Context<McpEnv>, next: () => Promise<void>) {
   if (c.req.method === "OPTIONS") return await next();
 
   const header = c.req.header("authorization") ?? "";
@@ -58,11 +61,14 @@ app.use("/mcp", async (c, next) => {
 
   c.set("auth", auth);
   await next();
-});
+}
 
-app.post("/mcp", async (c) => {
+app.use("/mcp", requireApiKey);
+app.use("/mcp/*", requireApiKey);
+
+async function handleStatelessMcp(c: Context<McpEnv>, buildServer: (org: scheduling.OrgContext) => McpServer) {
   const { org } = c.get("auth");
-  const server = createMcpServer(org);
+  const server = buildServer(org);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -74,9 +80,9 @@ app.post("/mcp", async (c) => {
   } finally {
     await Promise.allSettled([transport.close(), server.close()]);
   }
-});
+}
 
-app.all("/mcp", (c) => {
+function methodNotAllowed(c: Context) {
   return c.json(
     {
       jsonrpc: "2.0",
@@ -86,4 +92,11 @@ app.all("/mcp", (c) => {
     405,
     { Allow: "POST, OPTIONS" },
   );
-});
+}
+
+app.post("/mcp", (c) => handleStatelessMcp(c, createMcpServer));
+app.post("/mcp/maintainer", (c) => handleStatelessMcp(c, createMcpServer));
+app.post("/mcp/pr-review", (c) => handleStatelessMcp(c, createPrReviewMcpServer));
+
+app.all("/mcp", methodNotAllowed);
+app.all("/mcp/*", methodNotAllowed);

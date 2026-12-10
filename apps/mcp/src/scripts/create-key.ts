@@ -33,6 +33,7 @@ async function main() {
   console.log(`  ${created.key}\n`);
   console.log("Connect with Claude Code:");
   console.log(`  claude mcp add --transport http gitadvent http://localhost:8788/mcp --header "Authorization: Bearer ${created.key}"`);
+  console.log(`  claude mcp add --transport http gitadvent-pr http://localhost:8788/mcp/pr-review --header "Authorization: Bearer ${created.key}"`);
 }
 
 main().catch((err) => {
