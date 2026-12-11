@@ -24,14 +24,13 @@ const TABS: NavTab<Tab>[] = [
   { id: "season", label: "Season", icon: "trophy" },
   { id: "calendar", label: "Calendar", icon: "calendar" },
   { id: "leaderboard", label: "Board", icon: "board" },
-  { id: "me", label: "Me", icon: "user" },
   { id: "manage", label: "Manage", icon: "gear" },
 ];
 
 function Frame({ tab, children }: { tab: Tab; children: ReactNode }) {
   return (
     <div className="-m-4 w-[432px] min-h-screen bg-canvas">
-      <TopNav tabs={TABS} active={tab} onChange={() => {}} avatarUrl={f.me.avatarUrl} login={f.me.login} unread={1} onBell={() => {}} />
+      <TopNav tabs={TABS} active={tab} onChange={() => {}} avatarUrl={f.me.avatarUrl} login={f.me.login} unread={1} onBell={() => {}} onAvatar={() => {}} avatarActive={tab === "me"} />
       <main className="px-5 pt-5 pb-6">{children}</main>
     </div>
   );

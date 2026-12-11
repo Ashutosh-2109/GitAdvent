@@ -119,7 +119,7 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
   - **Steps:**
     1. Open https://github.com/prayagxplorer/VIT.alumni/issues. Click the GitAdvent icon.
     2. Look at the popup, then click **Pro mode ⇥**.
-    3. In the side panel, click every tab in turn: **Today**, **Season**, **Calendar**, **Board**, **Me**, and **Manage** (maintainer only).
+    3. In the side panel, click every tab in turn: **Today**, **Season**, **Calendar**, **Board** and **Manage** (maintainer only), then click your avatar (top right) for the profile.
   - **Expected:**
     - **Popup:** header with your avatar, star count, a 🔥 number only if you have a streak, and **Pro mode ⇥**. Below it, **Day N of 10** with today's challenge cards (compact; no backlog in the popup). After a fresh seed that's three cards: easy, medium and hard (#1, #5, #9).
     - **Pro mode ⇥:** the popup closes, the side panel opens on the right, and the GitHub page shrinks to the left. The panel header shows **🎄 GitAdvent** and the org `prayagxplorer`.
@@ -127,7 +127,7 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
     - **Season:** "Season issues · renew your claim daily" with #11 and #12.
     - **Calendar:** 10 day cards. Future days are greyed out, today has a colored border, and each unlocked day shows one star pair per daily challenge.
     - **Board:** track tabs Overall / Easy / Medium / Hard / Season. Overall lists ghost-aurora, ghost-nimbus and ghost-quasar.
-    - **Me:** your profile (total stars, "🔥 N day streak"), "Your active claims", and **Sign out**.
+    - **Profile** (click your avatar, top right): (total stars, "🔥 N day streak"), "Your active claims", and **Sign out**.
     - **Manage:** visible **only** for prayagxplorer.
   - **If it fails:** a red notice or a stuck "Loading…" → side panel console, then Vercel logs for `/orgs/prayagxplorer/today`, `/me`, `/seasons/…`. "No active season for prayagxplorer yet" → the season isn't `active` (re-run `pnpm seed:demo`).
   - **Result:** ☐ Pass ☐ Fail · Tester: ___ · Notes: ___
@@ -201,7 +201,7 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
   - **Steps:**
     1. Pro mode → **Today** → **Claim** on Rehearsal A.
     2. In the dialog, keep **Default comment**, read the preview, click **Claim issue**.
-    3. Look at the GitHub tab (it opens the issue by itself), the card, and **Me**.
+    3. Look at the GitHub tab (it opens the issue by itself), the card, and **Profile**.
     4. Watch the countdown for a minute.
     5. Click **Release** on the card.
   - **Expected:**
@@ -211,13 +211,13 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
        > ———
        > 🎄 Claimed via GitAdvent · locked until **11 Dec, h:mm pm IST**
 
-       The time is 3 hours from now (easy). The badge on the issue is **🎄 Your claim ⏳ 2h 59m**. The card says **Your claim · you · ⏳ …** with a **Release** button. **Me → Your active claims** lists Rehearsal A.
+       The time is 3 hours from now (easy). The badge on the issue is **🎄 Your claim ⏳ 2h 59m**. The card says **Your claim · you · ⏳ …** with a **Release** button. **Profile → Your active claims** lists Rehearsal A.
     4. The countdown goes down (minutes when over 1 h; `m:ss` ticking every second under 1 h).
-    5. The same comment is **edited** (not a new comment) to "🔓 I've released this issue — it's open for anyone again." with the footer "🎄 Released via GitAdvent". The badge goes back to **🎄 Today**, the card shows **Claim** again, and Me shows "No active claims".
+    5. The same comment is **edited** (not a new comment) to "🔓 I've released this issue — it's open for anyone again." with the footer "🎄 Released via GitAdvent". The badge goes back to **🎄 Today**, the card shows **Claim** again, and Profile shows "No active claims".
   - **If it fails:**
-    - "Your GitHub sign-in expired, sign in again": Me → Sign out → sign in.
+    - "Your GitHub sign-in expired, sign in again": Profile (avatar) → Sign out → sign in.
     - "GitHub didn't accept the claim comment, so the claim was undone": nothing was claimed. Check the Vercel logs for `[github] claim comment … failed`.
-    - "You already hold a live claim of this type": release your other daily claim first (Me tab).
+    - "You already hold a live claim of this type": release your other daily claim first (Profile, click your avatar).
   - **Result:** ☐ Pass ☐ Fail · Tester: ___ · Notes: ___
 
 - [ ] **S-P0-9 · First live webhook: PR star and merge star (one account)**
@@ -229,13 +229,13 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
     2. On GitHub in VIT.alumni: **Add file → Create new file** → `rehearsal/a.md` with one line → **Commit changes… → Create a new branch** `rehearsal-a` → **Propose changes**.
     3. Make the PR description exactly `Closes #<A>` → **Create pull request**.
     4. Wait about 10 s. Open Recent Deliveries and click the newest `pull_request.opened` → **Response**.
-    5. Look at the claim comment on Rehearsal A, then the extension (reopen the popup to skip the 60 s wait): the badge, the popup header, **Me**, **Calendar**.
+    5. Look at the claim comment on Rehearsal A, then the extension (reopen the popup to skip the 60 s wait): the badge, the popup header, **Profile**, **Calendar**.
     6. **Only once the green star shows**, merge the PR: **Merge pull request → Confirm merge**.
     7. Recent Deliveries: the newest `pull_request.closed`, and `issues.closed`. Then the extension again, and **Board**.
   - **Expected:**
     4. Status 200, body `{"ok":true,"result":"#<A> pr star"}`.
-    5. The claim comment is **edited** to "… 🎄 Claimed via GitAdvent · PR #N opened — locked until it's merged or closed". The badge says **🎄 PR open**. The popup header shows 1 star and 🔥1. **Me** shows one **green** (easy) PR star and "🔥 1 day streak". **Calendar**: today's slot for Rehearsal A has its first star filled green.
-    7. `pull_request.closed` → `{"ok":true,"result":"#<A> merge star"}`. `issues.closed` → `"0 challenge(s) closed"` (merged stays merged). If GitHub delivered `issues.closed` *before* the merge event it says `"1 challenge(s) closed"`, which is also fine: the merge event then sets the challenge to merged. The badge says **🎄 Merged**. **Me** now has a **purple** merge star next to the green one (2 stars). Calendar shows both stars. **Board → Overall** lists prayagxplorer with 2 stars. The claim comment isn't edited again on merge.
+    5. The claim comment is **edited** to "… 🎄 Claimed via GitAdvent · PR #N opened — locked until it's merged or closed". The badge says **🎄 PR open**. The popup header shows 1 star and 🔥1. **Profile** shows one **green** (easy) PR star and "🔥 1 day streak". **Calendar**: today's slot for Rehearsal A has its first star filled green.
+    7. `pull_request.closed` → `{"ok":true,"result":"#<A> merge star"}`. `issues.closed` → `"0 challenge(s) closed"` (merged stays merged). If GitHub delivered `issues.closed` *before* the merge event it says `"1 challenge(s) closed"`, which is also fine: the merge event then sets the challenge to merged. The badge says **🎄 Merged**. **Profile** now has a **purple** merge star next to the green one (2 stars). Calendar shows both stars. **Board → Overall** lists prayagxplorer with 2 stars. The claim comment isn't edited again on merge.
   - **If it fails:**
     - No delivery, or a non-2xx: click **Redeliver**. Check the webhook URL in the App settings, and the Vercel logs (`[webhook]`).
     - 200 with another `result`: `#<A> unclaimed` / `claim_not_live` → claim first, then **edit the PR description** (any change) to send `pull_request.edited`. `author isn't a GitAdvent member` → that account isn't signed in to the extension. `no linked challenges` → the body lacks `Closes #<A>`. `repo not tracked` → the App isn't installed on the repo.
@@ -279,7 +279,7 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
     3. **Release** #11 (Season tab), then **Release** #2 (Today → Backlog).
   - **Expected:**
     2. The **same** comment now says "locked until" a later time (about 24 h from the moment of renewal, so later than before by the minutes you waited). The countdown restarts near `23h 59m`. The **Renew** button only exists on your own live season claim.
-    3. Both comments are edited to the "🔓 I've released this issue" text. Both cards show **Claim** again, and Me shows "No active claims".
+    3. Both comments are edited to the "🔓 I've released this issue" text. Both cards show **Claim** again, and Profile shows "No active claims".
   - **If it fails:** "Only a live season-issue claim can be renewed" means the claim was no longer `active`. Look at the Vercel logs for `/claims/…/renew`.
   - **Result:** ☐ Pass ☐ Fail · Tester: ___ · Notes: ___
 
@@ -296,7 +296,7 @@ Tests that claim, open PRs or merge **must not use #13**. Merging closes an issu
 - [ ] **S-H-5 · Sign out and sign back in**
   - **Account:** any · **Time:** ~3 min
   - **Steps:**
-    1. Keep the VIT.alumni issues list open. Pro mode → **Me** → **Sign out**.
+    1. Keep the VIT.alumni issues list open. Pro mode → **Profile** → **Sign out**.
     2. Look at the side panel, the popup and the GitHub tab.
     3. Sign in again from the popup.
   - **Expected:**
@@ -510,7 +510,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
     3. **Claim**: the comment comes from Ashutosh-2109 with the "🎄 Claimed via GitAdvent · locked until …" footer. The badge says **🎄 Your claim ⏳**.
     4. PR → claim comment edited to "PR #N opened …", the badge says **🎄 PR open**, a **green** star, the popup shows 1 and 🔥1, and the Calendar slot is filled.
     5. Merge (prayagxplorer) → the badge says **🎄 Merged**, a **purple** star, 2 stars in total, both stars on the Calendar.
-    6. **Board**: Ashutosh-2109 with 2 stars, highlighted, ranked by the tie rule. **Me**: "🔥 1 day streak" (the Board shows 🔥 only above 1).
+    6. **Board**: Ashutosh-2109 with 2 stars, highlighted, ranked by the tie rule. **Profile**: "🔥 1 day streak" (the Board shows 🔥 only above 1).
     7. **Manage** (prayagxplorer) lists #<C> among all scheduled challenges, hidden ones included.
     - Write down the total time and each step's time against the plan (about 10 min of stage time).
   - **If it fails:** use the *If it fails* notes under each step in demo.md (Recent Deliveries, Redeliver, editing the PR description, Vercel logs, Ladle fallback). **Don't merge until the green star shows.**
@@ -543,7 +543,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
     2. prayagxplorer: Recent Deliveries → newest `pull_request.opened` → Response.
     3. Ashutosh-2109: Pro mode → **Claim** Rehearsal B (default comment).
     4. Ashutosh-2109: **edit the PR description** (add any line, keep `Closes #<B>`) → Save.
-    5. prayagxplorer: the newest `pull_request.edited` → Response. Ashutosh: reopen the popup → **Me**.
+    5. prayagxplorer: the newest `pull_request.edited` → Response. Ashutosh: reopen the popup → **Profile**.
   - **Expected:**
     2. `{"ok":true,"result":"#<B> unclaimed"}`. No star.
     5. `{"ok":true,"result":"#<B> pr star"}`. The claim comment is edited to "… PR #N opened — locked until it's merged or closed". The badge says **🎄 PR open**. Ashutosh has one more **green** star.
@@ -553,10 +553,10 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
 - [ ] **D-H-3 · Webhook redelivery and repeat edits don't double-award**
   - **Who:** prayagxplorer (Redeliver), Ashutosh-2109 (checks stars, edits the PR) · **One person, two profiles?** Yes · **Time:** ~5 min
   - **Steps:**
-    1. Ashutosh-2109: write down the total star count on **Me**.
+    1. Ashutosh-2109: write down the total star count on **Profile**.
     2. prayagxplorer: Recent Deliveries → the `pull_request.edited` delivery from D-H-2 → **Redeliver**. Open the new attempt → Response.
     3. Ashutosh-2109: edit the PR description once more.
-    4. prayagxplorer: the newest `pull_request.edited` → Response. Ashutosh: reopen the popup → **Me**.
+    4. prayagxplorer: the newest `pull_request.edited` → Response. Ashutosh: reopen the popup → **Profile**.
   - **Expected:**
     2. `{"ok":true,"duplicate":true}` (same delivery ID, so it's skipped). The Vercel logs show `… duplicate, skipped`.
     4. `{"ok":true,"result":"#<B> pr star already awarded"}`. The star count is **unchanged** from step 1. The claim comment isn't edited again.
@@ -569,7 +569,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
   - **Steps:**
     1. Ashutosh-2109: on his PR from `rehearsal-b-1`, click **Close pull request** (not merge).
     2. prayagxplorer: the newest `pull_request.closed` → Response.
-    3. Both: look at the claim comment, the B card and badge, and Ashutosh's **Me** tab.
+    3. Both: look at the claim comment, the B card and badge, and Ashutosh's **Profile** (avatar).
   - **Expected:**
     2. `{"ok":true,"result":"#<B> released"}`.
     3. The claim comment is edited to the generic "🔓 I've released this issue — it's open for anyone again." (there's no PR-specific text yet). Rehearsal B stays **open** on GitHub and is back to **🎄 Today** with a **Claim** button. Ashutosh's **green star is still there** and "Your active claims" no longer lists B.
@@ -584,7 +584,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
   - ⚠️ **Changes live data:** a second PR on VIT.alumni. **Afterwards:** close it unmerged (step 4). **Never merge it**: that would close Rehearsal B.
   - **Steps:**
     1. prayagxplorer: on VIT.alumni, **Add file → Create new file** `rehearsal/b-maint.md` → **Create a new branch** `rehearsal-b-maint` → open a PR with description `Closes #<B>`.
-    2. prayagxplorer: Recent Deliveries → `pull_request.opened` → Response. Check his own **Me** tab.
+    2. prayagxplorer: Recent Deliveries → `pull_request.opened` → Response. Check his own **Profile** (avatar).
     3. Both: check Ashutosh's claim comment on B and the B card.
     4. prayagxplorer: **Close pull request** on his PR (not merge). Check the newest `pull_request.closed`.
   - **Expected:**
@@ -594,10 +594,10 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
   - **If it fails:** a star for prayagxplorer is a bug: Vercel logs `[webhook]`.
   - **Result:** ☐ Pass ☐ Fail · Tester: ___ · Notes: ___
 
-- [ ] **D-M-2 · Each account sees the right leaderboard, calendar and Me**
+- [ ] **D-M-2 · Each account sees the right leaderboard, calendar and profile**
   - **Who:** both, after D-P0-2 · **One person, two profiles?** Yes · **Time:** ~3 min
-  - **Steps:** in both profiles, open **Board → Overall**, **Board → Easy**, **Calendar**, **Me**.
-  - **Expected:** both Boards show the same ranking, with Ashutosh-2109's stars from the dry run. Each viewer's own row is shaded. Calendar and Me are **per viewer**: prayagxplorer's calendar doesn't show Ashutosh's stars as filled, and each Me tab shows only its own stars and streak.
+  - **Steps:** in both profiles, open **Board → Overall**, **Board → Easy**, **Calendar**, **Profile**.
+  - **Expected:** both Boards show the same ranking, with Ashutosh-2109's stars from the dry run. Each viewer's own row is shaded. Calendar and Profile are **per viewer**: prayagxplorer's calendar doesn't show Ashutosh's stars as filled, and each profile shows only its own stars and streak.
   - **If it fails:** side panel consoles; Vercel logs for `/seasons/…/leaderboard`, `/calendar`, `/me`.
   - **Result:** ☐ Pass ☐ Fail · Tester: ___ · Notes: ___
 
@@ -617,7 +617,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
   - ⚠️ **Changes live data:** a new claim comment and a PR from `rehearsal-b-2`. **Afterwards:** close the PR unmerged (step 3).
   - **Steps:**
     1. Ashutosh-2109: **Claim** Rehearsal B again. Open a PR from `rehearsal-b-2` with `Closes #<B>`.
-    2. prayagxplorer: `pull_request.opened` → Response. Ashutosh: **Me**.
+    2. prayagxplorer: `pull_request.opened` → Response. Ashutosh: **Profile**.
     3. Ashutosh-2109: **Close pull request** (not merge).
   - **Expected:**
     2. `{"ok":true,"result":"#<B> pr star already awarded"}`. The star count is unchanged (one PR star per member per challenge). The **new** claim comment is edited to "PR #N opened …".
@@ -641,7 +641,7 @@ These are known and listed in AGENTS.md, or are deliberate. A test would just fa
 - **Waiting for the sweep on stage.** It runs every 15 min with jitter, so the expired comment can lag about 30 min (S-L-1 is Low for that reason).
 - **Releasing a PR-linked claim.** There's no **Release** button once a PR is linked (by design). Closing the PR releases it.
 - **Clicking a Calendar day.** It does nothing (no handler is wired).
-- **🔥 on the Board for a 1-day streak.** The Board shows 🔥 only above 1 (by design). The Me tab shows any streak.
+- **🔥 on the Board for a 1-day streak.** The Board shows 🔥 only above 1 (by design). The profile shows any streak.
 - **Repo collaborators as maintainers.** Only the personal-account owner (prayagxplorer) or an org `admin` is a maintainer. Repo-level maintain permission isn't checked.
 - **The "verified" `maintainer_login` on merge-policy updates** is a typed name, not proof of identity.
 - **Mock mode and GitHub highlights.** In mock mode a claim made in the popup doesn't change the badges on GitHub (state is per context). It works with the real API.
@@ -722,7 +722,7 @@ Other things to know:
 - [ ] The script's final table: the **today** slot has one easy, one medium and one hard issue (#1, #5, #9 per demo.md). There's **no** `⚠️ … has a live claim` line and **no** `⚠️ skipping #N` line.
 - [ ] Claude Code: `get_scheduled_issues` lists #1–#12 only (**no #13**, no rehearsal issues). `list_open_issues` shows **#13 open**, and no rehearsal issue is still open.
 - [ ] Both profiles (reopen the popup or panel): **Today** = 3 cards, **Backlog** with ghost *Merged* / *PR open* badges, **Season** = #11 and #12, **Board → Overall** = only the 3 ghosts.
-- [ ] Ashutosh-2109 → **Me**: 0 stars, "No active claims". prayagxplorer → **Me**: "No active claims".
+- [ ] Ashutosh-2109 → **Profile**: 0 stars, "No active claims". prayagxplorer → **Profile**: "No active claims".
 - [ ] prayagxplorer → **Manage**: the table loads, with hidden rows marked 🔒.
 - [ ] The VIT.alumni issues list shows the 🎄 badges (S-P0-4 quick look).
 - [ ] S-P0-1 curls still pass. `claude mcp list` still shows `gitadvent` connected.
@@ -769,6 +769,6 @@ Other things to know:
 | D-H-3 | Redelivery and edits don't double-award | High | dual (2 profiles OK) | | |
 | D-H-4 | PR closed unmerged: released, star kept | High | dual (2 profiles OK) | | |
 | D-M-1 | PR from a non-claimer gets no star | Medium | dual (2 profiles OK) | | |
-| D-M-2 | Each account's Board, Calendar, Me | Medium | dual (2 profiles OK) | | |
+| D-M-2 | Each account's Board, Calendar, Profile | Medium | dual (2 profiles OK) | | |
 | D-L-1 | Simultaneous claim race | Low | dual (needs 2 people) | | |
 | D-L-2 | Reclaim + new PR, no second PR star | Low | dual (2 profiles OK) | | |
