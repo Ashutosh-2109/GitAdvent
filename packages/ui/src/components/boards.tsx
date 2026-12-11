@@ -1,7 +1,7 @@
 import type { CalendarDay, ChallengeView, Difficulty, LeaderboardRow, LeaderboardTrack, Member, Star, Streak } from "@gitadvent/shared";
 import { starColorKey } from "@gitadvent/shared";
 import { Icon } from "./icons";
-import { Avatar, InitialsAvatar, StarIcon, StarPair, Tabs, TONE, toneOf } from "./primitives";
+import { Avatar, InitialsAvatar, StarIcon, Tabs, TONE, toneOf } from "./primitives";
 
 // ---------- Profile (Me tab) ----------
 
@@ -184,6 +184,15 @@ export function LeaderboardTable({
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
+function CalendarStarCount({ track, kind, count }: { track: Difficulty; kind: "pr" | "merge"; count: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" title={count > 1 ? `${count} ${track} ${kind} stars` : undefined}>
+      <StarIcon track={track} kind={kind} size={15} empty={count === 0} />
+      {count > 1 && <span className="font-mono text-[10px] leading-none font-semibold text-fg">x{count}</span>}
+    </span>
+  );
+}
+
 export function CalendarGrid({ days, todayDayNumber, onSelectDay }: { days: CalendarDay[]; todayDayNumber: number | null; onSelectDay?: (day: number) => void }) {
   const earned = days.reduce((n, d) => n + d.slots.reduce((m, s) => m + s.myStars.length, 0), 0);
   return (
@@ -217,10 +226,17 @@ export function CalendarGrid({ days, todayDayNumber, onSelectDay }: { days: Cale
               <span className="h-px w-full bg-border-strong/60" />
               <span className="flex w-full flex-col items-center gap-px">
                 {DIFFICULTIES.map((difficulty) => {
-                  const slot = d.slots.find((s) => s.difficulty === difficulty);
+                  const slots = d.slots.filter((s) => s.difficulty === difficulty);
+                  const prCount = slots.filter((s) => s.myStars.includes("pr")).length;
+                  const mergeCount = slots.filter((s) => s.myStars.includes("merge")).length;
                   return (
-                    <span key={difficulty} className="flex h-4 items-center" title={slot ? `${difficulty}` : undefined}>
-                      <StarPair track={difficulty} earned={slot?.myStars ?? []} size={15} gap="gap-[13px]" />
+                    <span
+                      key={difficulty}
+                      className={`flex h-4 items-center ${prCount > 1 || mergeCount > 1 ? "gap-2" : "gap-[13px]"}`}
+                      title={slots.length > 0 ? `${difficulty}` : undefined}
+                    >
+                      <CalendarStarCount track={difficulty} kind="pr" count={prCount} />
+                      <CalendarStarCount track={difficulty} kind="merge" count={mergeCount} />
                     </span>
                   );
                 })}
