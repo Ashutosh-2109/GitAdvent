@@ -103,6 +103,8 @@ export async function createSeason(c: Context<AuthEnv>) {
         unlock_time: body.unlockTime,
         timezone: body.timezone,
         defaults: body.defaults,
+        // Seasons made from the Manage tab go live at once: there is no PATCH /seasons/:id yet to activate a draft.
+        status: "active",
       },
     ),
   );

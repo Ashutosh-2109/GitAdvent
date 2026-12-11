@@ -85,6 +85,6 @@ export const mockApi: GitAdventApi = {
     f.schedule.challenges = f.schedule.challenges.filter((c) => c.id !== id);
     await wait(null);
   },
-  createSeason: (_org, body) => wait({ ...f.season, ...body, defaults: body.defaults ?? f.season.defaults, id: "season-new", status: "draft" as const }),
+  createSeason: (_org, body) => wait({ ...f.season, ...body, defaults: body.defaults ?? f.season.defaults, id: "season-new", status: "active" as const }),
   createApiKey: () => wait({ id: "key-1", prefix: "ga_live_ab12", key: "ga_live_ab12_mock_secret_shown_once" }),
 };
