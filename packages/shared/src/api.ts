@@ -256,7 +256,7 @@ export const SeasonCreate = Season.pick({
   timezone: true,
 }).extend({
   defaults: SeasonDefaults.optional(),
-  /** Omitted = "draft". The Manage tab starts seasons as "active"; an org has at most one active season. */
+  /** Omitted: POST /orgs/:org/seasons (Manage tab) makes it "active", MCP create_season makes it "draft". An org has at most one active season. */
   status: z.enum(["draft", "active"]).optional(),
 });
 export type SeasonCreate = z.infer<typeof SeasonCreate>;

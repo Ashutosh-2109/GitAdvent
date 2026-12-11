@@ -179,7 +179,7 @@ describe("maintainer routes", () => {
     expect(await call(OWNER, "DELETE", `/challenges/${OPEN}`)).toEqual({ status: 204, body: null });
   });
 
-  it("POST seasons creates through scheduling.createSeason (creator joins) and returns the season with its code", async () => {
+  it("POST seasons creates through scheduling.createSeason (active by default, creator joins) and returns the season with its code", async () => {
     const res = await call(OWNER, "POST", "/orgs/PrayagXplorer/seasons", {
       name: "Spring",
       startsOn: "2027-01-01",
@@ -192,7 +192,7 @@ describe("maintainer routes", () => {
     expect(res.body.inviteCode).toBe("XMAS-STAR");
     expect(gh.createSeason).toHaveBeenCalledWith(
       { id: ORG, login: "prayagxplorer", githubOrgId: 219149185, installationId: 191264748 },
-      expect.objectContaining({ name: "Spring", starts_on: "2027-01-01", length_days: 7, unlock_time: "18:00", status: undefined }),
+      expect.objectContaining({ name: "Spring", starts_on: "2027-01-01", length_days: 7, unlock_time: "18:00", status: "active" }),
       { createdByMemberId: OWNER },
     );
     await call(OWNER, "POST", "/orgs/prayagxplorer/seasons", { name: "Now", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata", status: "active" });

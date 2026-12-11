@@ -259,6 +259,7 @@ describe("creating a season (core createSeason)", () => {
       lengthDays: 7,
       unlockTime: "18:00",
       timezone: "Asia/Kolkata",
+      status: "draft", // the org already has an active season
     });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe("draft");
@@ -279,6 +280,7 @@ describe("creating a season (core createSeason)", () => {
       lengthDays: 7,
       unlockTime: "18:00",
       timezone: "Asia/Kolkata",
+      status: "draft", // the org already has an active season
     });
     expect(membersOf(res.body.id)).toEqual([OWNER, JOINER]);
   });

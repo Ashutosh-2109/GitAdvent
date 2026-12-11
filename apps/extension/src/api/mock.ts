@@ -131,7 +131,7 @@ export const mockApi: GitAdventApi = {
       ...body,
       defaults: body.defaults ?? f.season.defaults,
       id: `season-${Date.now()}`,
-      status: body.status ?? "draft",
+      status: body.status ?? "active",
       inviteCode: formatInviteCode(generateInviteCode()),
     };
     seasons.push(created);

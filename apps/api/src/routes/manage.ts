@@ -149,7 +149,7 @@ export async function rotateInviteCode(c: Context<AuthEnv>) {
 }
 
 /**
- * Creates a season, draft unless the body says "active" (same validation and overlap checks as the MCP create_season tool).
+ * Creates a season, active unless the body says "draft" (same validation and overlap checks as the MCP create_season tool).
  * The creator and the org's maintainers join it; the response carries the invite code to share.
  */
 export async function createSeason(c: Context<AuthEnv>) {
@@ -168,7 +168,8 @@ export async function createSeason(c: Context<AuthEnv>) {
         unlock_time: body.unlockTime,
         timezone: body.timezone,
         defaults: body.defaults,
-        status: body.status,
+        // Manage-tab seasons go live at once unless the body asks for a draft (older extension builds send no status).
+        status: body.status ?? "active",
       },
       { createdByMemberId: memberId },
     ),
