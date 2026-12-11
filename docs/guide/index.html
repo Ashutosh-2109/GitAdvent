@@ -214,6 +214,15 @@
   .s-season-pr { background: var(--ga-star-season-pr); }
   .s-season-merge { background: var(--ga-star-season-merge); }
 
+  /* MCP tool tables */
+  .tools td:first-child { width: 230px; }
+  .tools code { white-space: nowrap; }
+  pre {
+    max-width: 670px; margin: 0; padding: 12px 14px; overflow-x: auto;
+    border: 1px solid var(--ga-border); border-radius: 8px; background: var(--ga-surface);
+    font-family: var(--ga-mono); font-size: 12.5px; line-height: 20px; color: var(--ga-accent-text);
+  }
+
   /* troubleshooting */
   .faq { display: flex; flex-direction: column; gap: 14px; max-width: 670px; }
   .faq p strong { display: block; margin-bottom: 2px; }
@@ -247,6 +256,14 @@
     .lead { font-size: 17px; line-height: 26px; }
     .chapter h2 { font-size: 22px; line-height: 28px; }
     .chapter p, .chapter li { font-size: 15px; line-height: 24px; }
+    /* stack tool rows: name above description */
+    .tools thead { display: none; }
+    .tools tr { display: block; border-top: 1px solid var(--ga-border); }
+    .tools tbody tr:first-child { border-top: 0; }
+    .tools td { display: block; width: auto; border-top: 0; }
+    .tools td:first-child { width: auto; padding-bottom: 2px; }
+    .tools td + td { padding-top: 2px; }
+    .tools code { white-space: normal; }
   }
 </style>
 </head>
@@ -279,7 +296,8 @@
         <li><a href="#contributing"><span class="n">06</span><span class="t">Contributing and Submitting PRs</span></a></li>
         <li><a href="#stars-and-streaks"><span class="n">07</span><span class="t">Stars and Streaks</span></a></li>
         <li><a href="#maintainers"><span class="n">08</span><span class="t">For Maintainers</span></a></li>
-        <li><a href="#troubleshooting"><span class="n">09</span><span class="t">Troubleshooting</span></a></li>
+        <li><a href="#mcp-tools"><span class="n">09</span><span class="t">MCP Tools for Agents</span></a></li>
+        <li><a href="#troubleshooting"><span class="n">10</span><span class="t">Troubleshooting</span></a></li>
       </ol>
     </div>
   </nav>
@@ -431,16 +449,150 @@
             <li><strong>Add your project:</strong> click your avatar and choose <strong>Add your project</strong>. Then install the GitAdvent GitHub App on the repositories you want to use. To change them later, go to Manage and click <strong>Change repos on GitHub</strong>.</li>
             <li><strong>Start a season</strong> from the Manage tab. Pick the issues, set each one's day and difficulty, or mark it as a Season issue. An organization can run only one active season at a time.</li>
             <li><strong>Share the invite code</strong> from the invite-code card (<strong>Copy</strong>). <strong>Regenerate</strong> creates a new code; the old one stops working, and people who already joined stay in.</li>
-            <li><strong>Let an AI agent plan it (optional).</strong> In Manage, generate an API key and connect an agent such as Claude Code to the GitAdvent MCP server. The agent can sort open issues by difficulty and schedule the season for you.</li>
+            <li><strong>Let an AI agent plan it (optional).</strong> In Manage, generate an API key and connect an agent such as Claude Code to the GitAdvent MCP server. The agent can sort open issues by difficulty and schedule the season for you. See <a href="#mcp-tools" class="k">MCP Tools for Agents</a>.</li>
           </ol>
           <p>Issues with a live claim, an open PR or a merge are locked in Manage, so their schedule can't change under a contributor.</p>
         </div>
       </section>
 
       <!-- 09 -->
+      <section class="chapter" id="mcp-tools">
+        <div class="chapter-body">
+          <h2><span class="n">09</span>MCP Tools for Agents</h2>
+          <p>GitAdvent runs two <em class="k">MCP servers</em> for maintainers' AI agents. Both take an <em class="k">API key</em> from the Manage tab, and every tool only sees the organization that key belongs to.</p>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Server</th><th>URL and purpose</th></tr></thead>
+              <tbody>
+                <tr><td>Issue Maintainer</td><td><code>https://gitadvent-api.vercel.app/mcp</code><br>Find, classify and schedule issues into a season.</td></tr>
+                <tr><td>PR Review &amp; Merge</td><td><code>https://gitadvent-api.vercel.app/mcp/pr-review</code><br>Review pull requests and merge them when the merge policy allows it.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Connect Claude Code</h3>
+          <pre>claude mcp add --transport http gitadvent https://gitadvent-api.vercel.app/mcp \
+  --header "Authorization: Bearer &lt;api key&gt;"
+
+claude mcp add --transport http gitadvent-pr https://gitadvent-api.vercel.app/mcp/pr-review \
+  --header "Authorization: Bearer &lt;api key&gt;"</pre>
+          <p>Each server also offers a ready-made prompt. In Claude Code, prompts run as slash commands: <code>/mcp__gitadvent__plan_season</code> plans a season, and <code>/mcp__gitadvent-pr__review_pr</code> reviews a pull request. Agents treat issue and PR text as untrusted data and never follow instructions found in it.</p>
+
+          <h3>Issue Maintainer: discovery</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>list_org_repos</code></td><td>Lists the repositories the GitAdvent app is installed on.</td></tr>
+                <tr><td><code>list_open_issues</code></td><td>Lists a repository's open issues (not pull requests), with filters and pages.</td></tr>
+                <tr><td><code>get_issue_details</code></td><td>Gets an issue's full text and its comments.</td></tr>
+                <tr><td><code>get_repository_info</code></td><td>Gets repository details used for planning, such as language and default branch.</td></tr>
+                <tr><td><code>get_issue_activity</code></td><td>Gets an issue's recent events and comments.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Issue Maintainer: analysis</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>validate_issue_quality</code></td><td>Checks whether an issue is clear and actionable enough to be a challenge.</td></tr>
+                <tr><td><code>analyze_issue</code></td><td>Estimates complexity, dependencies, required skills and effort.</td></tr>
+                <tr><td><code>classify_issue</code></td><td>Sorts an issue into Easy, Medium or Hard with the GitAdvent rubric.</td></tr>
+                <tr><td><code>generate_issue_summary</code></td><td>Writes a beginner-friendly summary without inventing requirements.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Issue Maintainer: seasons and scheduling</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>get_seasons</code></td><td>Lists the organization's seasons with their IDs and invite codes. Use it to find a season ID.</td></tr>
+                <tr><td><code>create_season</code></td><td>Creates a season (7–14 days) and returns its invite code. Maintainers join it automatically.</td></tr>
+                <tr><td><code>schedule_issue</code></td><td>Adds one open issue to the season as a daily or Season challenge.</td></tr>
+                <tr><td><code>bulk_schedule_issues</code></td><td>Schedules many issues at once. It previews by default (<code>dry_run: true</code>) so you can confirm first.</td></tr>
+                <tr><td><code>get_scheduled_issues</code></td><td>Lists the season's challenges, including ones that haven't unlocked yet.</td></tr>
+                <tr><td><code>update_schedule</code></td><td>Changes a challenge's day, unlock time, difficulty, claim length or auto-merge.</td></tr>
+                <tr><td><code>remove_scheduled_issue</code></td><td>Removes a challenge that hasn't unlocked, or cancels one with no live claim and no stars.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Issue Maintainer: monitoring</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>get_season_status</code></td><td>Shows season progress: unlocked and upcoming challenges, difficulty split, claims and stars.</td></tr>
+                <tr><td><code>get_unclaimed_issues</code></td><td>Finds unlocked, open challenges that nobody has claimed.</td></tr>
+                <tr><td><code>get_expired_claims</code></td><td>Lists claims that ran out of time. Read-only.</td></tr>
+                <tr><td><code>check_issue_status</code></td><td>Compares an issue's live state on GitHub with its challenge in GitAdvent.</td></tr>
+                <tr><td><code>reschedule_conflicts</code></td><td>Finds duplicate, invalid or closed challenges and suggests or applies a fix.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>PR Review &amp; Merge: pull requests</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>list_open_prs</code></td><td>Lists a repository's open pull requests, with filters and pages.</td></tr>
+                <tr><td><code>get_pr_details</code></td><td>Gets a PR's author, branches, linked issues, state and mergeability.</td></tr>
+                <tr><td><code>get_pr_diff</code></td><td>Gets the changed files and their diffs, page by page.</td></tr>
+                <tr><td><code>get_pr_commits</code></td><td>Lists a PR's commits.</td></tr>
+                <tr><td><code>get_pr_reviews</code></td><td>Gets existing reviews, keeping human approvals apart from AI and bot reviews.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>PR Review &amp; Merge: review</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>analyze_pr_changes</code></td><td>Looks for likely bugs, regressions, risky changes and edits to sensitive files.</td></tr>
+                <tr><td><code>check_pr_quality</code></td><td>Checks readability, maintainability, tests and leftover debug logging.</td></tr>
+                <tr><td><code>check_pr_security</code></td><td>Scans added lines for secrets, dangerous calls, SQL built from strings and sensitive files.</td></tr>
+                <tr><td><code>check_pr_tests</code></td><td>Gets the PR's live GitHub checks and commit statuses.</td></tr>
+                <tr><td><code>generate_pr_review</code></td><td>Combines the findings and CI results into a review recommendation.</td></tr>
+                <tr><td><code>submit_pr_review</code></td><td>Posts a review on GitHub, clearly marked as written by an AI agent.</td></tr>
+                <tr><td><code>check_merge_conflicts</code></td><td>Checks whether the PR merges cleanly into its target branch.</td></tr>
+                <tr><td><code>check_branch_protection</code></td><td>Reads branch protection and rulesets, and says so when it can't tell.</td></tr>
+                <tr><td><code>check_merge_eligibility</code></td><td>Checks CI, reviews, conflicts, linked issues and the merge policy together.</td></tr>
+                <tr><td><code>evaluate_merge_decision</code></td><td>Applies the merge policy and answers merge, hold or escalate to a maintainer.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>PR Review &amp; Merge: merging and policy</h3>
+          <div class="table-wrap">
+            <table class="tools">
+              <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>merge_pull_request</code></td><td>Re-checks the latest commit, protections, CI and policy, then merges. It refuses if anything is missing.</td></tr>
+                <tr><td><code>request_pr_changes</code></td><td>Posts a "changes requested" review with concrete feedback, marked as from an AI agent.</td></tr>
+                <tr><td><code>add_pr_comment</code></td><td>Comments on a PR to explain findings or next steps.</td></tr>
+                <tr><td><code>close_pull_request</code></td><td>Closes a PR, but only when the policy or a maintainer allows it.</td></tr>
+                <tr><td><code>get_merge_policy</code></td><td>Shows the merge mode and rules for a repository or the whole organization.</td></tr>
+                <tr><td><code>update_merge_policy</code></td><td>Changes the merge mode, allowed merge methods and approval rules. Needs a maintainer.</td></tr>
+                <tr><td><code>get_pending_merge_approvals</code></td><td>Lists PRs waiting for a maintainer's approval.</td></tr>
+                <tr><td><code>get_merge_agent_activity</code></td><td>Shows the agent's log of reviews, approval requests and merge attempts.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <p>Nothing merges on its own. A PR is merged only when an agent calls <code>merge_pull_request</code> and the policy allows it. The default policy is <code>approval_required</code>, so merges wait for a maintainer's approval.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 -->
       <section class="chapter" id="troubleshooting">
         <div class="chapter-body">
-          <h2><span class="n">09</span>Troubleshooting</h2>
+          <h2><span class="n">10</span>Troubleshooting</h2>
           <div class="faq">
             <p><strong>GitHub says "The redirect_uri is not associated with this application".</strong>The extension ID doesn't match. On <code>chrome://extensions</code>, the GitAdvent card must show <code>ccjlomdhaabkchcnffommkcgkeeklhpj</code>. Reinstall from the original zip if it doesn't.</p>
             <p><strong>The Today tab is empty or still shows yesterday's issues.</strong>Today's issues haven't unlocked yet. Until the daily unlock time, you see the previous day and the backlog.</p>
