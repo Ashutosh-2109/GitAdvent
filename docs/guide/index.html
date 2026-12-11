@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitAdvent guide</title>
+<meta name="description" content="How to install the GitAdvent Chrome extension and use it: claim issues, open PRs, earn stars and keep your streak.">
+<link rel="icon" href="assets/branch.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Values mirror packages/ui/src/palette.css (the extension's tokens). */
+  :root {
+    --ga-canvas: #0e0e11;
+    --ga-surface: #18171b;
+    --ga-surface-2: #261d24;
+    --ga-border: #302b32;
+    --ga-fg: #f8f4f7;
+    --ga-fg-body: rgba(248, 244, 247, 0.82);
+    --ga-fg-lead: rgba(248, 244, 247, 0.75);
+    --ga-fg-muted: #a6a3b5;
+    --ga-accent: #f472b6;
+    --ga-accent-key: #f683be;
+    --ga-accent-text: #ffc0e0;
+    --ga-accent-surface: #2c1b27;
+    --ga-star-easy: #55d68b;
+    --ga-star-medium: #f2ad35;
+    --ga-star-hard: #dc62ca;
+    --ga-star-merge: #af6cf7;
+    --ga-star-season-pr: #70afff;
+    --ga-star-season-merge: #f17bcc;
+    --ga-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    --ga-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter: 112px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ga-fg);
+    font-family: var(--ga-font);
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--ga-canvas);
+    background-image: radial-gradient(541px 195px at 606px 172px,
+      #261922 0%, #1d141c 43%, #141015 76%, var(--ga-canvas) 100%);
+    background-repeat: no-repeat;
+  }
+  a { color: inherit; }
+
+  /* ---------- Site header ---------- */
+  .site-header {
+    background: radial-gradient(185px 39px at 159px 39px, #22171f 0%, #161217 55%, var(--ga-canvas) 100%);
+  }
+  .brand-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 23px var(--gutter);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+  .brand-mark {
+    display: flex; align-items: center; justify-content: center;
+    width: 31px; height: 31px; border-radius: 9px;
+    background: linear-gradient(135deg, #ffd0e5 0%, var(--ga-accent) 70.7%);
+    box-shadow: 0 0 12px rgba(244, 114, 182, 0.23);
+  }
+  .brand-mark img { width: 21px; height: 21px; display: block; }
+  .brand-name { font-weight: 700; font-size: 20px; line-height: 26px; letter-spacing: -0.35px; }
+  .back-link {
+    display: flex; align-items: center; gap: 7px; text-decoration: none;
+    font-family: var(--ga-mono); font-weight: 500; font-size: 11px; line-height: 18px; letter-spacing: 0.38px;
+  }
+  .back-link img { width: 16px; height: 16px; display: block; }
+  .back-link:hover span { color: var(--ga-accent-text); }
+  .header-divider {
+    height: 1px;
+    background: linear-gradient(90deg, rgba(48,43,50,.6) 0%, rgba(244,114,182,.29) 9%, var(--ga-border) 29%, rgba(48,43,50,.65) 100%);
+  }
+
+  /* ---------- Layout ---------- */
+  .guide-layout {
+    display: flex; align-items: flex-start; gap: 63px;
+    padding: 66px var(--gutter) 104px;
+  }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 239px; padding: 6px 15px 0 0;
+    display: flex; flex-direction: column; gap: 19px;
+  }
+  .toc-card { display: flex; flex-direction: column; gap: 19px; }
+  .toc-heading {
+    margin: 0; padding-left: 10px;
+    font-family: var(--ga-mono); font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: 1.35px;
+    color: rgba(248, 244, 247, 0.72);
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .toc a {
+    display: flex; gap: 11px; align-items: flex-start;
+    padding: 7px 10px; border-radius: 6px; border-left: 2px solid transparent;
+    text-decoration: none; line-height: 20px; color: var(--ga-fg);
+    transition: background-color .15s, color .15s;
+  }
+  .toc a .n { font-family: var(--ga-mono); font-size: 11px; color: var(--ga-fg-muted); flex-shrink: 0; }
+  .toc a .t { font-size: 13px; }
+  .toc a:hover { background: rgba(255, 255, 255, 0.03); }
+  .toc a[aria-current="true"] {
+    color: var(--ga-accent);
+    border-left-color: var(--ga-accent);
+    background: linear-gradient(90deg, #351f2d 0%, #271923 65%, #1f161d 100%);
+  }
+  .toc a[aria-current="true"] .n { color: inherit; }
+
+  .article { flex: 1 1 0; min-width: 0; max-width: 750px; display: flex; flex-direction: column; gap: 27px; }
+
+  /* ---------- Intro ---------- */
+  .intro { display: flex; flex-direction: column; gap: 13px; }
+  .eyebrow {
+    display: flex; align-items: center; gap: 10px; margin: 0;
+    font-family: var(--ga-mono); font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: 1.35px;
+    color: var(--ga-accent);
+  }
+  .eyebrow::before {
+    content: ""; width: 18px; height: 1px;
+    background: linear-gradient(90deg, var(--ga-accent), rgba(244,114,182,.42));
+  }
+  h1 { margin: 0; font-weight: 700; font-size: 61px; line-height: 65px; letter-spacing: -3.1px; }
+  .lead { margin: 0; font-size: 19px; line-height: 28px; color: var(--ga-fg-lead); }
+
+  /* ---------- Chapters ---------- */
+  .chapter::before {
+    content: ""; display: block; height: 1px;
+    background: linear-gradient(90deg, rgba(244,114,182,.34) 0%, var(--ga-border) 6.5%, var(--ga-border) 62%, rgba(48,43,50,.78) 100%);
+  }
+  .chapter-body { padding: 21px 0 23px; display: flex; flex-direction: column; gap: 12px; }
+  .chapter h2 {
+    display: flex; align-items: baseline; gap: 13px; margin: 0;
+    font-weight: 600; font-size: 26px; line-height: 31px; letter-spacing: -0.45px;
+  }
+  .chapter h2 .n {
+    font-family: var(--ga-mono); font-weight: 500; font-size: 12px; line-height: 20px; letter-spacing: 0.25px;
+    color: var(--ga-accent); flex-shrink: 0;
+  }
+  .chapter h3 {
+    margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 22px; color: var(--ga-fg);
+  }
+  .chapter p, .chapter li { font-size: 16px; line-height: 26px; color: var(--ga-fg-body); }
+  .chapter p { margin: 0; max-width: 670px; }
+  .k { color: var(--ga-accent-key); font-style: normal; }
+  strong { color: var(--ga-fg); font-weight: 600; }
+  code {
+    font-family: var(--ga-mono); font-size: 13px; padding: 1px 6px; border-radius: 5px;
+    background: var(--ga-surface-2); color: var(--ga-accent-text); border: 1px solid var(--ga-border);
+    overflow-wrap: anywhere;
+  }
+
+  /* numbered steps */
+  .steps { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; max-width: 670px; display: flex; flex-direction: column; gap: 10px; }
+  .steps > li { counter-increment: step; position: relative; padding-left: 38px; }
+  .steps > li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute; left: 0; top: 2px;
+    width: 26px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--ga-mono); font-size: 11px; color: var(--ga-accent);
+    background: var(--ga-accent-surface); border: 1px solid #4a2a3d;
+  }
+  .bullets { margin: 0; padding-left: 20px; max-width: 670px; display: flex; flex-direction: column; gap: 6px; }
+  .bullets li::marker { color: var(--ga-accent); }
+
+  /* callout (from the guide's Installation variant) */
+  .callout {
+    max-width: 670px; display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 14px; border-radius: 6px;
+    background: rgba(24, 23, 27, 0.8); border: 1px solid var(--ga-border); border-left: 2px solid var(--ga-accent);
+  }
+  .callout::before {
+    content: "i"; flex-shrink: 0; margin-top: 4px;
+    width: 14px; height: 14px; border-radius: 50%; border: 1.3px solid var(--ga-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--ga-mono); font-size: 9px; font-weight: 500; color: var(--ga-accent);
+  }
+  .callout p { font-size: 15px; line-height: 24px; }
+
+  /* tables */
+  .table-wrap { max-width: 670px; overflow-x: auto; border: 1px solid var(--ga-border); border-radius: 12px; background: var(--ga-surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 21px; }
+  th {
+    text-align: left; padding: 9px 14px; background: #1d1922;
+    font-family: var(--ga-mono); font-weight: 500; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
+    color: var(--ga-fg-muted);
+  }
+  td { padding: 10px 14px; border-top: 1px solid var(--ga-border); color: var(--ga-fg-body); vertical-align: top; }
+  td:first-child { color: var(--ga-fg); white-space: nowrap; }
+  .star { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 8px; transform: rotate(45deg); vertical-align: 1px; }
+  .s-easy { background: var(--ga-star-easy); }
+  .s-medium { background: var(--ga-star-medium); }
+  .s-hard { background: var(--ga-star-hard); }
+  .s-merge { background: var(--ga-star-merge); }
+  .s-season-pr { background: var(--ga-star-season-pr); }
+  .s-season-merge { background: var(--ga-star-season-merge); }
+
+  /* troubleshooting */
+  .faq { display: flex; flex-direction: column; gap: 14px; max-width: 670px; }
+  .faq p strong { display: block; margin-bottom: 2px; }
+
+  .site-footer {
+    padding: 0 var(--gutter) 48px; font-size: 13px; line-height: 20px; color: var(--ga-fg-muted);
+  }
+  .site-footer a { color: var(--ga-accent-key); }
+
+  /* ---------- Tablet / mobile: contents become a card above the article ---------- */
+  @media (max-width: 1024px) {
+    :root { --gutter: 48px; }
+    .guide-layout { flex-direction: column; gap: 0; padding-top: 48px; }
+    .toc { display: contents; }
+    .toc-card {
+      order: 1; width: 100%; margin: 0 0 32px;
+      background: rgba(24, 23, 27, 0.85); border: 1px solid var(--ga-border); border-radius: 12px;
+      padding: 18px 12px 12px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .toc-heading { padding-left: 10px; }
+    .toc a .t { font-size: 14px; }
+    .article { display: contents; }
+    .intro { order: 0; margin-bottom: 26px; }
+    .chapters { order: 2; width: 100%; }
+  }
+  @media (max-width: 600px) {
+    :root { --gutter: 22px; }
+    .brand-bar { padding-top: 18px; padding-bottom: 18px; }
+    .guide-layout { padding-top: 36px; padding-bottom: 64px; }
+    h1 { font-size: 40px; line-height: 46px; letter-spacing: -1.6px; }
+    .lead { font-size: 17px; line-height: 26px; }
+    .chapter h2 { font-size: 22px; line-height: 28px; }
+    .chapter p, .chapter li { font-size: 15px; line-height: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand-bar">
+    <a class="brand" href="#top" aria-label="GitAdvent guide, top of page">
+      <span class="brand-mark"><img src="assets/branch.svg" width="21" height="21" alt=""></span>
+      <span class="brand-name">GitAdvent</span>
+    </a>
+    <a class="back-link" href="https://github.com/Ashutosh-2109/GitAdvent">
+      <img src="assets/arrow-left.svg" width="16" height="16" alt="">
+      <span>BACK TO HOME</span>
+    </a>
+  </div>
+  <div class="header-divider"></div>
+</header>
+
+<main class="guide-layout" id="top">
+  <nav class="toc" aria-label="On this page">
+    <div class="toc-card">
+      <p class="toc-heading">ON THIS PAGE</p>
+      <ol>
+        <li><a href="#introduction"><span class="n">01</span><span class="t">Introduction</span></a></li>
+        <li><a href="#installation"><span class="n">02</span><span class="t">Installation</span></a></li>
+        <li><a href="#getting-started"><span class="n">03</span><span class="t">Getting Started</span></a></li>
+        <li><a href="#discovering-challenges"><span class="n">04</span><span class="t">Discovering Challenges</span></a></li>
+        <li><a href="#claiming-issues"><span class="n">05</span><span class="t">Claiming Issues</span></a></li>
+        <li><a href="#contributing"><span class="n">06</span><span class="t">Contributing and Submitting PRs</span></a></li>
+        <li><a href="#stars-and-streaks"><span class="n">07</span><span class="t">Stars and Streaks</span></a></li>
+        <li><a href="#maintainers"><span class="n">08</span><span class="t">For Maintainers</span></a></li>
+        <li><a href="#troubleshooting"><span class="n">09</span><span class="t">Troubleshooting</span></a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <article class="article">
+    <div class="intro">
+      <p class="eyebrow">DOCUMENTATION</p>
+      <h1>GitAdvent guide</h1>
+      <p class="lead">From your first issue to your next streak.</p>
+    </div>
+
+    <div class="chapters">
+
+      <!-- 01 -->
+      <section class="chapter" id="introduction">
+        <div class="chapter-body">
+          <h2><span class="n">01</span>Introduction</h2>
+          <p>GitAdvent turns <em class="k">GitHub issues</em> into challenges. Pick something you can finish, contribute on GitHub, and use <em class="k">stars and streaks</em> to see your progress over time.</p>
+          <p>It works like Advent of Code, but for your organization's own repositories. Each day of a season, three new issues unlock, one <strong>Easy</strong>, one <strong>Medium</strong> and one <strong>Hard</strong>. A few bigger <strong>Season</strong> issues stay open for the whole season. Everything happens in a Chrome extension: there's no website to sign up on.</p>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="chapter" id="installation">
+        <div class="chapter-body">
+          <h2><span class="n">02</span>Installation</h2>
+          <div class="callout">
+            <p>After installing GitAdvent in Chrome, open it from the <em class="k">Extensions menu</em>. <em class="k">Pin GitAdvent</em> if you want to keep it beside the address bar.</p>
+          </div>
+          <p>GitAdvent isn't on the Chrome Web Store yet. You install it from a zip file:</p>
+          <ol class="steps">
+            <li>Get the latest <code>gitadventextension-&lt;version&gt;-chrome.zip</code> from your season's organizer.</li>
+            <li>Unzip it into a folder you'll keep, for example <code>~/gitadvent-extension/</code>. Chrome loads the extension from that folder, so don't delete or move it.</li>
+            <li>Open <code>chrome://extensions</code> in Chrome.</li>
+            <li>Turn on <strong>Developer mode</strong> (top right).</li>
+            <li>Click <strong>Load unpacked</strong> and choose the unzipped folder, the one that contains <code>manifest.json</code>.</li>
+            <li>Check that the ID on the GitAdvent card is <code>ccjlomdhaabkchcnffommkcgkeeklhpj</code>. If it's different, GitHub sign-in won't work.</li>
+            <li>Click the puzzle-piece icon in the toolbar and pin <strong>GitAdvent</strong>.</li>
+          </ol>
+          <h3>Updating to a new build</h3>
+          <p>Delete the contents of your extension folder and unzip the new build into the <strong>same</strong> folder. Then click the reload icon (↻) on the GitAdvent card in <code>chrome://extensions</code> and reload any open github.com tabs. You stay signed in across updates.</p>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="chapter" id="getting-started">
+        <div class="chapter-body">
+          <h2><span class="n">03</span>Getting Started</h2>
+          <p>Open GitAdvent and head to the <em class="k">Today</em> view. Start with the <em class="k">difficulty overview</em>, then scan the <em class="k">issue queue</em> for a challenge that matches your experience and the time you have.</p>
+          <ol class="steps">
+            <li>Click the GitAdvent icon, then <strong>Sign in with GitHub</strong>. Approve the GitAdvent app on GitHub's screen.</li>
+            <li>Join a season. Seasons are private, so ask your organizer for the <strong>invite code</strong> (it looks like <code>XXXX-XXXX</code>), type it in, and click <strong>Join</strong>. To join another season later, click your avatar and choose <strong>Join another leaderboard</strong>.</li>
+            <li>The popup shows today's three challenges, your stars and your streak. Click <strong>Pro mode ⇥</strong> to open the full view in Chrome's side panel. GitHub moves to the left and GitAdvent stays docked on the right.</li>
+          </ol>
+          <p>Pro mode has these tabs:</p>
+          <ul class="bullets">
+            <li><strong>Today</strong>: today's Easy, Medium and Hard issues, plus the backlog from earlier days.</li>
+            <li><strong>Season</strong>: the long-running Season issues.</li>
+            <li><strong>Calendar</strong>: every day of the season and the stars you earned on it.</li>
+            <li><strong>Board</strong>: the leaderboard for each track and overall.</li>
+            <li><strong>Me</strong>: your active claims, stars, score and streak.</li>
+            <li><strong>Manage</strong>: only for maintainers (see <a href="#maintainers" class="k">For Maintainers</a>).</li>
+          </ul>
+          <p>The bell icon at the top lists what's new, such as freshly unlocked issues.</p>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="chapter" id="discovering-challenges">
+        <div class="chapter-body">
+          <h2><span class="n">04</span>Discovering Challenges</h2>
+          <p>Browse <em class="k">Easy, Medium, and Hard</em> issues in the queue. Check <em class="k">Calendar</em> for the season's dates and open the original <em class="k">GitHub issue</em> to read its requirements before claiming it.</p>
+          <ul class="bullets">
+            <li><strong>Daily issues</strong> unlock every day at the season's unlock time (Indian Standard Time). Before that time, you see the previous day's issues and the backlog.</li>
+            <li><strong>Backlog</strong>: daily issues nobody solved stay open and still earn stars.</li>
+            <li><strong>Season issues</strong> are bigger tasks that stay available for the whole season.</li>
+          </ul>
+          <h3>Highlights on github.com</h3>
+          <p>When you're signed in, GitAdvent marks challenge issues right in GitHub's issue list and on the issue page, with a badge and a live countdown: <strong>Today</strong>, <strong>Backlog</strong>, <strong>Season</strong>, <strong>Your claim</strong>, <strong>Claimed</strong> by someone else, <strong>PR open</strong>, or <strong>Merged</strong>. Clicking a challenge in the side panel takes the GitHub tab straight to that issue.</p>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="chapter" id="claiming-issues">
+        <div class="chapter-body">
+          <h2><span class="n">05</span>Claiming Issues</h2>
+          <p>Choose <em class="k">Claim</em> on an available issue and check <em class="k">Me</em> to see your active claims. In <em class="k">Season</em>, use <em class="k">Renew</em> to keep a claim for another day or <em class="k">Release</em> to make it available again.</p>
+          <ul class="bullets">
+            <li><strong>Claiming locks the issue for you.</strong> GitAdvent posts a comment on the GitHub issue <strong>from your own account</strong>. You can add your own text. The footer "Claimed via GitAdvent · locked until …" is always added.</li>
+            <li><strong>How long a claim lasts:</strong> maintainers can set a length per issue. Otherwise it's 3 hours for Easy, 6 hours for Medium and 12 hours for Hard.</li>
+            <li><strong>Season claims</strong> last 24 hours. Renew them every day, up to the season's limit (3 days by default).</li>
+            <li><strong>Limits:</strong> you can hold one daily claim and one Season claim at a time.</li>
+            <li><strong>Release</strong> any time if you can't finish. The issue becomes free again and your comment is edited to say so. If a claim runs out, it expires on its own and the comment is updated.</li>
+          </ul>
+          <div class="callout">
+            <p>Someone else's claim blocks an issue until they release it or it expires. Issues with an open PR or a merged PR can't be claimed.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 -->
+      <section class="chapter" id="contributing">
+        <div class="chapter-body">
+          <h2><span class="n">06</span>Contributing and Submitting PRs</h2>
+          <p>Follow the repository's <em class="k">contribution guide</em>. Make the change on a <em class="k">branch</em>, run the relevant checks, and open a <em class="k">pull request</em> on GitHub. Link the issue and explain what changed and how you tested it.</p>
+          <ol class="steps">
+            <li>Open the PR <strong>while your claim is still live</strong>.</li>
+            <li>Link the issue in the PR description with a closing keyword, for example <code>Closes #42</code>. This is how GitAdvent matches your PR to your claim.</li>
+            <li>Once the PR is linked, you get your <strong>first star</strong>. Your claim stops expiring, and the issue shows <strong>PR open</strong>.</li>
+            <li>When a maintainer merges the PR, you get your <strong>second star</strong>.</li>
+          </ol>
+          <p>If the PR is closed without merging, you keep the first star and the issue opens up for others again.</p>
+        </div>
+      </section>
+
+      <!-- 07 -->
+      <section class="chapter" id="stars-and-streaks">
+        <div class="chapter-body">
+          <h2><span class="n">07</span>Stars and Streaks</h2>
+          <p>Open <em class="k">Me</em> to see your achievement stars, total score, and <em class="k">current streak</em>. <em class="k">Calendar</em> shows stars earned during the season, and <em class="k">Board</em> shows how contributors rank.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Star</th><th>How you earn it</th></tr></thead>
+              <tbody>
+                <tr><td><span class="star s-easy"></span>Easy</td><td>Linked PR on an Easy issue</td></tr>
+                <tr><td><span class="star s-medium"></span>Medium</td><td>Linked PR on a Medium issue</td></tr>
+                <tr><td><span class="star s-hard"></span>Hard</td><td>Linked PR on a Hard issue</td></tr>
+                <tr><td><span class="star s-merge"></span>Merge</td><td>Your daily-issue PR is merged</td></tr>
+                <tr><td><span class="star s-season-pr"></span>Season PR</td><td>Linked PR on a Season issue</td></tr>
+                <tr><td><span class="star s-season-merge"></span>Season merge</td><td>Your Season PR is merged</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="bullets">
+            <li><strong>Streak:</strong> the number of days in a row on which you earned at least one star.</li>
+            <li><strong>Leaderboards:</strong> one each for Easy, Medium, Hard and Season, plus Overall. They count stars, and a tie goes to whoever reached that count first. Only members of the season are listed.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 08 -->
+      <section class="chapter" id="maintainers">
+        <div class="chapter-body">
+          <h2><span class="n">08</span>For Maintainers</h2>
+          <p>If you own the repository (or you're an <strong>admin</strong> of the GitHub organization), GitAdvent treats you as a <em class="k">maintainer</em> and shows the <em class="k">Manage</em> tab in Pro mode.</p>
+          <ol class="steps">
+            <li><strong>Add your project:</strong> click your avatar and choose <strong>Add your project</strong>. Then install the GitAdvent GitHub App on the repositories you want to use. To change them later, go to Manage and click <strong>Change repos on GitHub</strong>.</li>
+            <li><strong>Start a season</strong> from the Manage tab. Pick the issues, set each one's day and difficulty, or mark it as a Season issue. An organization can run only one active season at a time.</li>
+            <li><strong>Share the invite code</strong> from the invite-code card (<strong>Copy</strong>). <strong>Regenerate</strong> creates a new code; the old one stops working, and people who already joined stay in.</li>
+            <li><strong>Let an AI agent plan it (optional).</strong> In Manage, generate an API key and connect an agent such as Claude Code to the GitAdvent MCP server. The agent can sort open issues by difficulty and schedule the season for you.</li>
+          </ol>
+          <p>Issues with a live claim, an open PR or a merge are locked in Manage, so their schedule can't change under a contributor.</p>
+        </div>
+      </section>
+
+      <!-- 09 -->
+      <section class="chapter" id="troubleshooting">
+        <div class="chapter-body">
+          <h2><span class="n">09</span>Troubleshooting</h2>
+          <div class="faq">
+            <p><strong>GitHub says "The redirect_uri is not associated with this application".</strong>The extension ID doesn't match. On <code>chrome://extensions</code>, the GitAdvent card must show <code>ccjlomdhaabkchcnffommkcgkeeklhpj</code>. Reinstall from the original zip if it doesn't.</p>
+            <p><strong>The Today tab is empty or still shows yesterday's issues.</strong>Today's issues haven't unlocked yet. Until the daily unlock time, you see the previous day and the backlog.</p>
+            <p><strong>"Your GitHub sign-in expired, sign in again".</strong>Click your avatar in Pro mode, sign out, and sign in again.</p>
+            <p><strong>"GitHub didn't accept the claim comment, so the claim was undone".</strong>GitHub refused the comment, for example because the GitAdvent app isn't installed on that repository. Nothing was claimed. Tell the season's maintainer.</p>
+            <p><strong>"Someone else already claimed this issue".</strong>Pick another issue, or wait until it's released or the claim expires.</p>
+            <p><strong>No highlights on github.com.</strong>Reload the tab and make sure you're signed in. Highlights only appear for seasons you've joined.</p>
+            <p><strong>My PR didn't earn a star.</strong>Check that the PR description links the issue (<code>Closes #N</code>) and that you opened it while your claim was live.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </article>
+</main>
+
+<footer class="site-footer">
+  GitAdvent is a VIT student-chapter project. Not affiliated with GitHub.
+  Found a problem? <a href="https://github.com/Ashutosh-2109/GitAdvent/issues">Report it on GitHub</a>.
+</footer>
+
+<script>
+  // Highlight the sidebar link of the chapter being read (Figma: active "Jump to …" row).
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function setActive(i) {
+      links.forEach(function (a, j) { a.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    }
+    function update() {
+      var y = window.scrollY + window.innerHeight * 0.3, idx = 0;
+      sections.forEach(function (s, i) { if (s && s.offsetTop <= y) idx = i; });
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) idx = sections.length - 1;
+      setActive(idx);
+    }
+    links.forEach(function (a, i) { a.addEventListener('click', function () { setActive(i); }); });
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  })();
+</script>
+</body>
+</html>
