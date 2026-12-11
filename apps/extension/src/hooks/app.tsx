@@ -36,7 +36,7 @@ export function AppProvider({ children }: { children: (ctx: AppContextValue & { 
     };
   }, []);
 
-  const me = useData(() => api.me(), [session?.token], !!session);
+  const me = useData(() => api.me(), [session?.token], !!session, "me");
   const orgs = me.data?.orgs ?? [];
   const org = storedOrg && orgs.includes(storedOrg) ? storedOrg : (orgs[0] ?? null);
 

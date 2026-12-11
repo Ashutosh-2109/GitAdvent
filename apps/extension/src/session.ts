@@ -6,6 +6,7 @@
  * sign-in). Every view and the content script re-fetch when it changes — one
  * simple mechanism instead of point-to-point messages.
  */
+import { browser } from "wxt/browser";
 import { storage } from "wxt/utils/storage";
 import type { Member } from "@gitadvent/shared";
 
@@ -32,3 +33,18 @@ export const watchDataVersion = (cb: (v: number) => void) => dataVersionItem.wat
 export const getSeenNotifications = () => seenNotificationsItem.getValue();
 export const setSeenNotifications = (keys: string[]) => seenNotificationsItem.setValue(keys);
 export const watchSeenNotifications = (cb: (keys: string[]) => void) => seenNotificationsItem.watch(cb);
+
+/**
+ * Last good API response per view ("me", "today:<org>", …), so the popup and
+ * side panel paint instantly and refresh in the background. Cleared on
+ * sign-in/out so one account never sees another's data.
+ */
+type CacheEntry<T> = { value: T; savedAt: number };
+const CACHE_PREFIX = "cache:";
+export const readCache = <T>(key: string) => storage.getItem<CacheEntry<T>>(`local:${CACHE_PREFIX}${key}`);
+export const writeCache = <T>(key: string, value: T) => storage.setItem<CacheEntry<T>>(`local:${CACHE_PREFIX}${key}`, { value, savedAt: Date.now() });
+export async function clearCache() {
+  const all = await browser.storage.local.get(null);
+  const keys = Object.keys(all).filter((k) => k.startsWith(CACHE_PREFIX));
+  if (keys.length) await browser.storage.local.remove(keys);
+}

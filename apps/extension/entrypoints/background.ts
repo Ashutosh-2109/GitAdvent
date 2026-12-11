@@ -9,7 +9,7 @@ import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { api, isMock } from "../src/api/client";
 import { onMessages, sendToTab, type BackgroundMessages } from "../src/messaging/protocol";
-import { bumpDataVersion, getSession, setSession } from "../src/session";
+import { bumpDataVersion, clearCache, getSession, setSession } from "../src/session";
 
 const POLL_ALARM = "gitadvent-poll";
 
@@ -32,6 +32,7 @@ async function signIn(): Promise<BackgroundMessages["auth/signIn"]["res"]> {
       if (!code) return { ok: false, error: params.get("error_description") ?? "GitHub sign-in was cancelled" };
     }
     const { token, member } = await api.exchange(code);
+    await clearCache();
     await setSession({ token, member });
     await bumpDataVersion();
     return { ok: true };
@@ -54,6 +55,7 @@ export default defineBackground(() => {
   onMessages<BackgroundMessages>({
     "auth/signIn": signIn,
     "auth/signOut": async () => {
+      await clearCache();
       await setSession(null);
       await bumpDataVersion();
     },

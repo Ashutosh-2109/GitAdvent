@@ -30,32 +30,35 @@ export async function me(c: Context<AuthEnv>) {
   const { memberId } = c.get("session");
   const now = new Date();
 
-  const member = maybe(
-    await db().from("members").select("id, login, avatar_url").eq("id", memberId).maybeSingle(),
-    "load member",
-  );
+  // Independent reads run together: each is a round trip to Supabase.
+  const [memberRes, starsRes, claimsRes, installedRes, seasonOrgsRes] = await Promise.all([
+    db().from("members").select("id, login, avatar_url").eq("id", memberId).maybeSingle(),
+    db().from("stars").select("*").eq("member_id", memberId).order("earned_at"),
+    db().from("claims").select("challenge_id, status, expires_at").eq("member_id", memberId).in("status", LIVE_CLAIM_STATUSES),
+    db().from("orgs").select(ORG_SELECT).not("installation_id", "is", null),
+    db().from("seasons").select("orgs!inner(login)").eq("status", "active"),
+  ]);
+  const member = maybe(memberRes, "load member");
   if (!member) fail("unauthenticated", "Account not found, sign in again");
-
-  const stars = must(
-    await db().from("stars").select("*").eq("member_id", memberId).order("earned_at"),
-    "load stars",
-  );
-
-  const claims = must(
-    await db().from("claims").select("challenge_id, status, expires_at").eq("member_id", memberId).in("status", LIVE_CLAIM_STATUSES),
-    "load my claims",
-  );
-  const liveIds = claims.filter((cl) => isClaimLive({ status: cl.status, expiresAt: cl.expires_at }, now)).map((cl) => cl.challenge_id);
-  const activeClaims = liveIds.length
-    ? await challengeViews(must(await db().from("challenges").select(CHALLENGE_SELECT).in("id", liveIds), "load claimed challenges"), now)
-    : [];
-
+  const stars = must(starsRes, "load stars");
+  const claims = must(claimsRes, "load my claims");
   // Orgs running a season are open to every signed-in member (issues are public).
   // Maintainers also see the installed orgs they maintain, so they can start a season.
+  const installed = must(installedRes, "load orgs");
+  const seasonOrgs = must(seasonOrgsRes, "load active seasons");
+
+  const liveIds = claims.filter((cl) => isClaimLive({ status: cl.status, expiresAt: cl.expires_at }, now)).map((cl) => cl.challenge_id);
   // Roles older than an hour are re-checked against GitHub here.
-  const installed = must(await db().from("orgs").select(ORG_SELECT).not("installation_id", "is", null), "load orgs");
-  const roles = await syncOrgRoles(memberId, installed, now);
-  const seasonOrgs = must(await db().from("seasons").select("orgs!inner(login)").eq("status", "active"), "load active seasons");
+  const [activeClaims, roles] = await Promise.all([
+    liveIds.length
+      ? db()
+          .from("challenges")
+          .select(CHALLENGE_SELECT)
+          .in("id", liveIds)
+          .then((res) => challengeViews(must(res, "load claimed challenges"), now))
+      : Promise.resolve([]),
+    syncOrgRoles(memberId, installed, now),
+  ]);
   const maintainerOf = installed.filter((o) => roles.get(o.id) === "maintainer").map((o) => o.login);
   const orgs = [...new Set([...seasonOrgs.map((s) => s.orgs.login), ...maintainerOf])];
 

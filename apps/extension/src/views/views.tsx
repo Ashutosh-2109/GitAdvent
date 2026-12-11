@@ -38,7 +38,7 @@ export function ErrorView({ error }: { error: Error }) {
 /** The org's active season + today's challenges (shared by most tabs). */
 export function useActiveSeason() {
   const { org } = useApp();
-  return useData(() => api.today(org!), [org], !!org);
+  return useData(() => api.today(org!), [org], !!org, `today:${org}`);
 }
 
 /** "Dec 7" from "2026-12-07". */
@@ -149,7 +149,7 @@ export function SeasonIssuesView() {
 export function CalendarView() {
   const today = useActiveSeason();
   const season = today.data?.season;
-  const cal = useData(() => api.calendar(season!.id), [season?.id], !!season);
+  const cal = useData(() => api.calendar(season!.id), [season?.id], !!season, `calendar:${season?.id}`);
   if (today.data && !season) return <EmptyState>No active season.</EmptyState>;
   const range = season && `${shortDate(season.startsOn, { month: "short", day: "2-digit" })}–${shortDate(addDays(season.startsOn, season.lengthDays - 1), { day: "2-digit" })}`;
   return (
@@ -165,7 +165,7 @@ export function LeaderboardView() {
   const today = useActiveSeason();
   const [track, setTrack] = useState<LeaderboardTrack>("overall");
   const seasonId = today.data?.season?.id;
-  const board = useData(() => api.leaderboard(seasonId!, track), [seasonId, track], !!seasonId);
+  const board = useData(() => api.leaderboard(seasonId!, track), [seasonId, track], !!seasonId, `leaderboard:${seasonId}:${track}`);
   const body =
     today.data && !today.data.season ? (
       <EmptyState>No active season.</EmptyState>
@@ -234,7 +234,7 @@ export function ManageView() {
   const { org } = useApp();
   const today = useActiveSeason();
   const season = today.data?.season;
-  const schedule = useData(() => api.schedule(season!.id), [season?.id], !!season);
+  const schedule = useData(() => api.schedule(season!.id), [season?.id], !!season, `schedule:${season?.id}`);
   const action = useAction();
   const [key, setKey] = useState<ApiKeyCreated | null>(null);
 
