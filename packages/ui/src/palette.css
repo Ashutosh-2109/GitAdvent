@@ -3,65 +3,70 @@
  * Designers: change values here. Everything (extension UI + highlights
  * injected into github.com) reads from these variables.
  * Plain CSS on purpose (no Tailwind) so the content script can inject it.
+ *
+ * The extension UI (popup + side panel) is dark only, matching the final
+ * Figma design. The --ga-hl-* highlight colors below are painted onto
+ * github.com, so they still follow GitHub's light/dark scheme.
  */
 :root {
-  /* surfaces & text */
-  --ga-canvas: #f6f8fa;
-  --ga-surface: #ffffff;
-  --ga-surface-2: #f0f3f6;
-  --ga-border: #d1d9e0;
-  --ga-fg: #1f2328;
-  --ga-fg-muted: #59636e;
-  --ga-accent: #1a7f37;
-  --ga-accent-fg: #ffffff;
-  --ga-danger: #cf222e;
+  /* surfaces & text (extension UI) */
+  --ga-canvas: #0e0e11;
+  --ga-chrome: #161519; /* top navigation bar */
+  --ga-surface: #18171b; /* cards */
+  --ga-surface-2: #261d24; /* pills, chips, inputs */
+  --ga-border: #302b32;
+  --ga-border-strong: #503044;
+  --ga-fg: #f8f4f7;
+  --ga-fg-muted: #a6a3b5;
+  --ga-fg-subtle: #8d899f;
 
-  /* stars (see starColorKey in packages/shared) */
-  --ga-star-easy: #2da44e;
-  --ga-star-medium: #d4a72c;
-  --ga-star-hard: #cf222e;
-  --ga-star-merge: #8250df;
-  --ga-star-season-pr: #0969da;
-  --ga-star-season-merge: #bf3989;
+  /* brand pink */
+  --ga-accent: #f472b6;
+  --ga-accent-soft: #ffa5d6; /* filled primary buttons */
+  --ga-accent-fg: #371428; /* text on accent-soft */
+  --ga-accent-text: #ffc0e0; /* eyebrows, issue numbers, links */
+  --ga-accent-surface: #2c1b27; /* chips and selected surfaces */
 
-  /* issue highlight states (see HighlightState in packages/shared) */
+  --ga-success: #55d68b;
+  --ga-danger: #f3a8be;
+  --ga-streak: #f49b62;
+
+  /* difficulty + stars (see starColorKey in packages/shared) */
+  --ga-star-easy: #55d68b;
+  --ga-star-medium: #f2ad35;
+  --ga-star-hard: #dc62ca;
+  --ga-star-merge: #af6cf7;
+  --ga-star-season-pr: #70afff;
+  --ga-star-season-merge: #f17bcc;
+
+  /* leaderboard rank badges */
+  --ga-rank-1: #f2b940;
+  --ga-rank-2: #d6daea;
+  --ga-rank-3: #dba382;
+  --ga-rank-other: #b09ead;
+
+  /* issue highlight states on github.com (see HighlightState in packages/shared) */
   --ga-hl-today: #2da44e;
   --ga-hl-backlog: #9a6700;
-  --ga-hl-season: #0969da;
+  --ga-hl-season: #bf3989;
   --ga-hl-claimed-by-me: #8250df;
   --ga-hl-claimed-by-other: #cf222e;
   --ga-hl-pr-open: #bf8700;
   --ga-hl-merged: #6e7781;
 
-  --ga-radius: 8px;
-  --ga-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-  --ga-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ga-radius: 14px;
+  --ga-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --ga-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ga-canvas: #0d1117;
-    --ga-surface: #151b23;
-    --ga-surface-2: #212830;
-    --ga-border: #3d444d;
-    --ga-fg: #f0f6fc;
-    --ga-fg-muted: #9198a1;
-    --ga-accent: #2ea043;
-    --ga-danger: #f85149;
-
-    --ga-star-easy: #3fb950;
-    --ga-star-medium: #e3b341;
-    --ga-star-hard: #f85149;
-    --ga-star-merge: #ab7df8;
-    --ga-star-season-pr: #4493f8;
-    --ga-star-season-merge: #db61a2;
-
-    --ga-hl-today: #3fb950;
+    --ga-hl-today: #55d68b;
     --ga-hl-backlog: #d29922;
-    --ga-hl-season: #4493f8;
-    --ga-hl-claimed-by-me: #ab7df8;
+    --ga-hl-season: #f472b6;
+    --ga-hl-claimed-by-me: #af6cf7;
     --ga-hl-claimed-by-other: #f85149;
-    --ga-hl-pr-open: #e3b341;
+    --ga-hl-pr-open: #f2ad35;
     --ga-hl-merged: #9198a1;
   }
 }

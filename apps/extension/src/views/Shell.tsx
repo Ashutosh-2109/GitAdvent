@@ -2,14 +2,14 @@
  * Shared frame for popup + side panel: theme root, sign-in gate, header.
  */
 import { useState, type ReactNode } from "react";
-import { Button, Notice } from "@gitadvent/ui";
+import { BrandMark, Button, Notice } from "@gitadvent/ui";
 import { isMock } from "../api/client";
 import { AppProvider } from "../hooks/app";
 import { Loading } from "./views";
 
-export function Shell({ header, children }: { header?: ReactNode; children: ReactNode }) {
+export function Shell({ header, children, padding = "px-5 pt-5 pb-6" }: { header?: ReactNode; children: ReactNode; padding?: string }) {
   return (
-    <div className="ga-root flex min-h-full flex-col">
+    <div className="ga-root relative flex min-h-full flex-col">
       <AppProvider>
         {({ ready, session, signIn }) =>
           !ready ? (
@@ -19,8 +19,8 @@ export function Shell({ header, children }: { header?: ReactNode; children: Reac
           ) : (
             <>
               {header}
-              {isMock && <div className="bg-star-medium/20 px-3 py-0.5 text-center text-[10px] font-semibold">MOCK DATA</div>}
-              <main className="flex-1 p-3">{children}</main>
+              {isMock && <div className="bg-star-medium/20 px-3 py-0.5 text-center text-[10px] font-semibold text-star-medium">MOCK DATA</div>}
+              <main className={`flex-1 ${padding}`}>{children}</main>
             </>
           )
         }
@@ -33,11 +33,16 @@ function SignIn({ signIn }: { signIn: () => Promise<string | null> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex flex-col items-center gap-3 p-6 text-center">
-      <div className="text-3xl">🎄⭐</div>
-      <h1 className="text-lg font-bold">GitAdvent</h1>
-      <p className="text-sm text-fg-muted">One challenge a day from your org's real issues. Claim it, open a PR, earn stars.</p>
+    <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+      <BrandMark size={48} />
+      <div className="space-y-1.5">
+        <p className="text-[10px] font-semibold tracking-[1.35px] text-accent uppercase">Advent of Code for your issues</p>
+        <h1 className="text-[34px] leading-10 font-bold tracking-[-1.75px] text-fg">GitAdvent</h1>
+        <p className="text-sm text-fg-muted">One challenge a day from your org's real issues. Claim it, open a PR, earn stars.</p>
+      </div>
       <Button
+        size="lg"
+        className="w-full max-w-[280px]"
         disabled={busy}
         onClick={async () => {
           setBusy(true);

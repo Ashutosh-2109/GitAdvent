@@ -32,7 +32,7 @@ export function ChallengeList({
   if (challenges.length === 0) return <EmptyState>{empty}</EmptyState>;
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2.5">
       {action.error && !claiming && <Notice tone="error">{action.error}</Notice>}
       {challenges.map((c) => {
         const state = highlightState(c, viewerId, todayDayNumber, now);

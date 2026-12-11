@@ -4,6 +4,8 @@
  * text-fg-muted, text-star-easy, border-hl-today.
  */
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "./palette.css";
 
 /* Scan this package for class names (the extension imports this file). */
@@ -11,14 +13,22 @@
 
 @theme inline {
   --color-canvas: var(--ga-canvas);
+  --color-chrome: var(--ga-chrome);
   --color-surface: var(--ga-surface);
   --color-surface-2: var(--ga-surface-2);
   --color-border: var(--ga-border);
+  --color-border-strong: var(--ga-border-strong);
   --color-fg: var(--ga-fg);
   --color-fg-muted: var(--ga-fg-muted);
+  --color-fg-subtle: var(--ga-fg-subtle);
   --color-accent: var(--ga-accent);
+  --color-accent-soft: var(--ga-accent-soft);
   --color-accent-fg: var(--ga-accent-fg);
+  --color-accent-text: var(--ga-accent-text);
+  --color-accent-surface: var(--ga-accent-surface);
+  --color-success: var(--ga-success);
   --color-danger: var(--ga-danger);
+  --color-streak: var(--ga-streak);
 
   --color-star-easy: var(--ga-star-easy);
   --color-star-medium: var(--ga-star-medium);
@@ -26,6 +36,11 @@
   --color-star-merge: var(--ga-star-merge);
   --color-star-season-pr: var(--ga-star-season-pr);
   --color-star-season-merge: var(--ga-star-season-merge);
+
+  --color-rank-1: var(--ga-rank-1);
+  --color-rank-2: var(--ga-rank-2);
+  --color-rank-3: var(--ga-rank-3);
+  --color-rank-other: var(--ga-rank-other);
 
   --color-hl-today: var(--ga-hl-today);
   --color-hl-backlog: var(--ga-hl-backlog);
@@ -40,8 +55,26 @@
   --font-mono: var(--ga-font-mono);
 }
 
+/* Popup + side panel pages: no white edges around the dark UI. */
+html,
+body {
+  background: var(--ga-canvas);
+}
+
 .ga-root {
   font-family: var(--ga-font);
   background: var(--ga-canvas);
   color: var(--ga-fg);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Icons are single-color SVGs used as masks, so they take the text color. */
+.ga-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
 }

@@ -3,46 +3,80 @@
  * resizes to the left; clicking an issue here drives the GitHub tab.
  */
 import { useState } from "react";
-import { Tabs } from "@gitadvent/ui";
-import { useApp } from "../../src/hooks/app";
+import { NotificationsPopover, PopoverAnchor, TopNav, type NavTab } from "@gitadvent/ui";
+import { openIssue, useApp } from "../../src/hooks/app";
+import { useNotifications } from "../../src/hooks/notifications";
 import { Shell } from "../../src/views/Shell";
-import { CalendarView, LeaderboardView, ManageView, MeView, SeasonIssuesView, TodayView } from "../../src/views/views";
+import { CalendarView, LeaderboardView, ManageView, MeView, SeasonIssuesView, TodayView, useActiveSeason } from "../../src/views/views";
 
 type Tab = "today" | "season" | "calendar" | "leaderboard" | "me" | "manage";
 
 export function App() {
+  const [tab, setTab] = useState<Tab>("today");
   return (
-    <Shell>
-      <ProMode />
+    <Shell header={<ProNav tab={tab} onTab={setTab} />}>
+      <ProMode tab={tab} />
     </Shell>
   );
 }
 
-function ProMode() {
-  const { isMaintainer, org } = useApp();
-  const [tab, setTab] = useState<Tab>("today");
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "today", label: "Today" },
-    { id: "season", label: "Season" },
-    { id: "calendar", label: "Calendar" },
-    { id: "leaderboard", label: "Board" },
-    { id: "me", label: "Me" },
-    ...(isMaintainer ? [{ id: "manage" as const, label: "Manage" }] : []),
+function ProNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  const { isMaintainer, me } = useApp();
+  const today = useActiveSeason();
+  const [open, setOpen] = useState(false);
+  const challenges = today.data ? [...today.data.today, ...today.data.backlog, ...today.data.seasonIssues] : [];
+  const notifications = useNotifications(challenges, me.data?.member.id ?? null);
+
+  const tabs: NavTab<Tab>[] = [
+    { id: "today", label: "Today", icon: "home" },
+    { id: "season", label: "Season", icon: "trophy" },
+    { id: "calendar", label: "Calendar", icon: "calendar" },
+    { id: "leaderboard", label: "Board", icon: "board" },
+    { id: "me", label: "Me", icon: "user" },
+    ...(isMaintainer ? [{ id: "manage" as const, label: "Manage", icon: "gear" as const }] : []),
   ];
 
+  const close = () => {
+    setOpen(false);
+    notifications.markAllSeen();
+  };
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h1 className="font-bold">🎄 GitAdvent</h1>
-        {org && <span className="text-xs text-fg-muted">{org}</span>}
-      </div>
-      <Tabs tabs={tabs} active={tab} onChange={setTab} />
+    <>
+      <TopNav
+        tabs={tabs}
+        active={tab}
+        onChange={onTab}
+        avatarUrl={me.data?.member.avatarUrl}
+        login={me.data?.member.login}
+        unread={notifications.unread}
+        bellOpen={open}
+        onBell={() => (open ? close() : setOpen(true))}
+      />
+      <PopoverAnchor open={open}>
+        <NotificationsPopover
+          items={notifications.items}
+          onClose={close}
+          onOpen={(n) => {
+            const c = challenges.find((x) => n.key.startsWith(`${x.id}:`));
+            if (c) openIssue(c);
+          }}
+        />
+      </PopoverAnchor>
+    </>
+  );
+}
+
+function ProMode({ tab }: { tab: Tab }) {
+  const { isMaintainer } = useApp();
+  return (
+    <>
       {tab === "today" && <TodayView />}
       {tab === "season" && <SeasonIssuesView />}
       {tab === "calendar" && <CalendarView />}
       {tab === "leaderboard" && <LeaderboardView />}
       {tab === "me" && <MeView />}
-      {tab === "manage" && isMaintainer && <ManageView />}
-    </div>
+      {tab === "manage" && (isMaintainer ? <ManageView /> : <TodayView />)}
+    </>
   );
 }

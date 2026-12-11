@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="188" height="188" viewBox="0 0 188 188" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle id="Ambient difficulty glow" cx="94" cy="94" r="94" fill="url(#paint0_radial_0_67)"/>
+<defs>
+<radialGradient id="paint0_radial_0_67" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(104.123 83.5556) scale(144.615 104.444)">
+<stop stop-color="#55D68B" stop-opacity="0.23"/>
+<stop offset="1" stop-color="#55D68B" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

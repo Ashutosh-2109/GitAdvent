@@ -14,6 +14,8 @@ export type Session = { token: string; member: Member };
 const sessionItem = storage.defineItem<Session | null>("local:session", { fallback: null });
 const selectedOrgItem = storage.defineItem<string | null>("local:selectedOrg", { fallback: null });
 const dataVersionItem = storage.defineItem<number>("session:dataVersion", { fallback: 0 });
+/** Notification keys the member has already seen (see hooks/notifications.ts). */
+const seenNotificationsItem = storage.defineItem<string[]>("local:seenNotifications", { fallback: [] });
 
 export const getSession = () => sessionItem.getValue();
 export const setSession = (s: Session | null) => sessionItem.setValue(s);
@@ -26,3 +28,7 @@ export const watchSelectedOrg = (cb: (org: string | null) => void) => selectedOr
 export const getDataVersion = () => dataVersionItem.getValue();
 export const bumpDataVersion = async () => dataVersionItem.setValue((await dataVersionItem.getValue()) + 1);
 export const watchDataVersion = (cb: (v: number) => void) => dataVersionItem.watch(cb);
+
+export const getSeenNotifications = () => seenNotificationsItem.getValue();
+export const setSeenNotifications = (keys: string[]) => seenNotificationsItem.setValue(keys);
+export const watchSeenNotifications = (cb: (keys: string[]) => void) => seenNotificationsItem.watch(cb);

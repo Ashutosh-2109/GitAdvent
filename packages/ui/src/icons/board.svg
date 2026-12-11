@@ -1,0 +1,5 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Board icon">
+<path id="Vector" d="M5.625 5V10M9.375 5V8.125M3.125 2.5H11.875C12.2065 2.5 12.5245 2.6317 12.7589 2.86612C12.9933 3.10054 13.125 3.41848 13.125 3.75V11.25C13.125 11.5815 12.9933 11.8995 12.7589 12.1339C12.5245 12.3683 12.2065 12.5 11.875 12.5H3.125C2.79348 12.5 2.47554 12.3683 2.24112 12.1339C2.0067 11.8995 1.875 11.5815 1.875 11.25V3.75C1.875 3.41848 2.0067 3.10054 2.24112 2.86612C2.47554 2.6317 2.79348 2.5 3.125 2.5Z" stroke-width="1.03125" stroke-linecap="round" stroke-linejoin="round" stroke="#AAA6BA"/>
+</g>
+</svg>
