@@ -32,7 +32,6 @@ function ProNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     { id: "season", label: "Season", icon: "trophy" },
     { id: "calendar", label: "Calendar", icon: "calendar" },
     { id: "leaderboard", label: "Board", icon: "board" },
-    { id: "me", label: "Me", icon: "user" },
     ...(isMaintainer ? [{ id: "manage" as const, label: "Manage", icon: "gear" as const }] : []),
   ];
 
@@ -52,6 +51,8 @@ function ProNav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
         unread={notifications.unread}
         bellOpen={open}
         onBell={() => (open ? close() : setOpen(true))}
+        onAvatar={() => onTab("me")}
+        avatarActive={tab === "me"}
       />
       <PopoverAnchor open={open}>
         <NotificationsPopover

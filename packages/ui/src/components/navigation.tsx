@@ -24,6 +24,8 @@ export function TopNav<T extends string>({
   unread = 0,
   onBell,
   bellOpen = false,
+  onAvatar,
+  avatarActive = false,
 }: {
   tabs: NavTab<T>[];
   active: T;
@@ -34,6 +36,10 @@ export function TopNav<T extends string>({
   unread?: number;
   onBell?: () => void;
   bellOpen?: boolean;
+  /** Clicking the avatar opens the profile (the old Me tab). */
+  onAvatar?: () => void;
+  /** The profile is the current view: highlights the avatar. */
+  avatarActive?: boolean;
 }) {
   return (
     <nav className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border-strong/60 bg-chrome px-[13px] py-2">
@@ -71,7 +77,20 @@ export function TopNav<T extends string>({
             {unread > 0 && <span className="absolute top-[4.5px] right-[1.5px] size-1.5 rounded-full bg-accent-soft ring-1 ring-chrome" />}
           </button>
         )}
-        {avatarUrl && login && <Avatar src={avatarUrl} login={login} size={27} ring />}
+        {avatarUrl &&
+          login &&
+          (onAvatar ? (
+            <button
+              onClick={onAvatar}
+              aria-label="Your profile"
+              aria-pressed={avatarActive}
+              className={`rounded-full transition ${avatarActive ? "ring-2 ring-accent ring-offset-1 ring-offset-chrome" : "hover:opacity-80"}`}
+            >
+              <Avatar src={avatarUrl} login={login} size={27} ring />
+            </button>
+          ) : (
+            <Avatar src={avatarUrl} login={login} size={27} ring />
+          ))}
       </div>
     </nav>
   );

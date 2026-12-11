@@ -110,9 +110,9 @@ Click **Claim** on #13. Optionally type a line of custom text, then confirm. Cli
 - in window C, prayagxplorer would now see **Claimed**.
 
 **If it fails:**
-- *"Your GitHub sign-in expired, sign in again":* Pro mode → **Me** → Sign out, then sign in again (~20 s).
+- *"Your GitHub sign-in expired, sign in again":* Pro mode → your avatar (top right) → Sign out, then sign in again (~20 s).
 - *"GitHub didn't accept the claim comment, so the claim was undone":* the account's App authorization is broken. Re-authorize by signing in again.
-- *"You already hold a live claim of this type":* Me → release the old claim (only one live daily claim per member).
+- *"You already hold a live claim of this type":* your avatar (profile) → release the old claim (only one live daily claim per member).
 - *An API 500:* check the Vercel logs. Otherwise switch to Ladle → **Components → Claim Flow** and narrate.
 
 ### 4. Open the PR: star 1, green (5:00–6:30)
@@ -130,7 +130,7 @@ Click **Create pull request**, then switch back to tab 1.
 **Audience sees** (the webhook lands in seconds; the extension shows it within 60 s, or straight away if you reopen the popup):
 - the claim comment on #13 **is edited** to "… 🎄 Claimed via GitAdvent · PR #*N* opened — locked until it's merged or closed". The lock no longer expires;
 - the badge on #13 changes to 🎄 **PR open**;
-- popup header: star count **1** with 🔥**1**; **Me** tab: one **green** easy PR star and "🔥 1 day streak";
+- popup header: star count **1** with 🔥**1**; **profile** (click your avatar, top right): one **green** easy PR star and "🔥 1 day streak";
 - **Calendar**: today's #13 slot shows its PR star filled in green.
 
 Behind the scenes (`apps/api/src/routes/webhooks.ts`, `onPrLinked`): the PR's `closingIssuesReferences` → `evaluatePrLinked` → star `pr` on track `easy`, claim → `pr_linked`, challenge → `pr_open`, comment edited as the claimer.
@@ -151,7 +151,7 @@ Click **Merge pull request** → **Confirm merge**. Switch to B.
 **Audience sees:**
 - the PR is merged, and GitHub closes #13 automatically ("Closes #13");
 - the badge on #13 changes to 🎄 **Merged**;
-- **Me** tab: a **purple** merge star next to the green one; popup header: **2** stars;
+- **profile** (click your avatar, top right): a **purple** merge star next to the green one; popup header: **2** stars;
 - **Calendar**: the #13 slot shows both stars filled (green + purple).
 - The claim comment is **not** edited again on merge; it keeps the "PR #*N* opened" text. The `issues.closed` event that follows doesn't overwrite `merged`.
 
@@ -165,7 +165,7 @@ Behind the scenes: `onPrMerged` → `evaluatePrMerged` → star `merge`, challen
 
 Show **Overall**, then switch the track to **Easy**.
 
-**Audience sees:** Ashutosh-2109 on the board with **2** stars (highlighted as "you"), ranked among the ghost accounts. Ties go to whoever reached the count first, so with 2 stars Ashutosh ranks just below a ghost with 2. Then the **Me** tab: "🔥 1 day streak", meaning consecutive IST days with at least one star.
+**Audience sees:** Ashutosh-2109 on the board with **2** stars (highlighted as "you"), ranked among the ghost accounts. Ties go to whoever reached the count first, so with 2 stars Ashutosh ranks just below a ghost with 2. Then the **profile** (click your avatar, top right): "🔥 1 day streak", meaning consecutive IST days with at least one star.
 
 The Board only shows a streak once it's **above 1**. To show 🔥2 on the Board, keep the dry run's stars from 10 Dec (see checklist item 8, option b).
 
@@ -203,7 +203,7 @@ State checked read-only on **10 Dec** (gh, the `gitadvent` MCP tools, select-onl
 6. **Reset before the dry run:** `pnpm seed:demo --reset` (answer `y`). This unschedules #13, re-creates #1–#12, and wipes test claims, including prayagxplorer's live claim on #7 from 10 Dec. Then check in Claude Code: `get_scheduled_issues` doesn't list #13, and `list_open_issues` shows #13 open.
 7. **Dry run of the full flow, at least once. It must pass.** Use the rehearsal issue: steps 1 → 6 with the exact prompt, two profiles, a real PR from the fork, a real merge. **The live PR → star → merge path has unit tests but has never run on real GitHub.** No `pull_request` webhook has reached the API yet. The App is subscribed to `pull_request` and the webhook URL is right, but this is the first real test. Write down the Board rank and any surprises.
 8. **After the dry run, on demo day, reseed.** Make sure the rehearsal issue is closed (the merge did it), so the agent only finds #13. Then pick one:
-   - **(a) clean slate:** `pnpm seed:demo --reset --yes`. Ashutosh-2109 starts at 0 stars, and the streak goes 0 → 1 (Me tab and popup).
+   - **(a) clean slate:** `pnpm seed:demo --reset --yes`. Ashutosh-2109 starts at 0 stars, and the streak goes 0 → 1 (profile and popup).
    - **(b) streak story:** `pnpm seed:demo` (no reset). This keeps the rehearsal stars. If the dry run was on **10 Dec IST**, the stage stars make the streak **2**, and the Board shows 🔥2.
 
    Re-run the same command after **any** later rehearsal that changed data, including Manage-tab experiments: removing a challenge there deletes it from the live season.

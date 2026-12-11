@@ -46,7 +46,7 @@ You stay signed in across updates.
 |---|---|
 | GitHub shows **"The redirect_uri is not associated with this application"** | The GitHub App's callback URL doesn't match the extension ID. It must be exactly `https://ccjlomdhaabkchcnffommkcgkeeklhpj.chromiumapp.org/`. Also check the card on `chrome://extensions` shows that ID. |
 | Today tab is empty or shows yesterday's issues | Challenges unlock at **18:00 IST** each day. Before that you see the previous day plus the backlog. |
-| "Your GitHub sign-in expired, sign in again" | Sign out (Pro mode → Me tab) and sign in again. Your stored GitHub token is missing or couldn't be refreshed. |
+| "Your GitHub sign-in expired, sign in again" | Sign out (Pro mode → click your avatar, top right) and sign in again. Your stored GitHub token is missing or couldn't be refreshed. |
 | "GitHub didn't accept the claim comment, so the claim was undone" | GitHub refused the comment, e.g. the app isn't installed on the repo or you revoked it. Nothing was claimed. Tell Prayag. |
 | "Someone else already claimed this issue" | Correct. Pick another one, or wait for it to be released or expire. |
 | Anything else (500s, "Something went wrong") | Check the Vercel runtime logs: vercel.com → project **gitadvent-api** → **Logs**. Filter by the route (e.g. `/challenges`). |
