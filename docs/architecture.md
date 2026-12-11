@@ -66,7 +66,8 @@ Migrations live in `packages/db/supabase/migrations/`. Running `pnpm db:types` r
 | `members` | github_user_id, login, avatar_url |
 | `github_tokens` | member_id PK, access_token, refresh_token, expires_at (user-to-server, 8h, refreshable) |
 | `org_roles` | org_id, member_id, role `maintainer\|member`, checked_at (cached for 1h from GitHub perms) |
-| `seasons` | org_id, name, starts_on, length_days (7–14), unlock_time (e.g. 18:00), timezone `Asia/Kolkata`, status `draft\|active\|ended`, defaults jsonb (claim minutes per difficulty, max_claim_days) |
+| `seasons` | org_id, name, starts_on, length_days (7–14), unlock_time (e.g. 18:00), timezone `Asia/Kolkata`, status `draft\|active\|ended`, defaults jsonb (claim minutes per difficulty, max_claim_days), **invite_code** (8 chars, unique, no look-alikes; default `gen_invite_code()`) |
+| `season_members` | (season_id, member_id) PK, joined_at. Who joined the season with its invite code. Only members can claim its issues and appear on its leaderboard. The creator and the org's maintainers join on create |
 | `challenges` | season_id, repo_id, issue_number, issue_node_id, title, url, type `daily\|season`, difficulty `easy\|medium\|hard` (null for season), day_number (null for season), unlock_at, claim_duration_minutes, max_claim_days, **auto_merge bool**, status `open\|pr_open\|merged\|closed` (no "scheduled": visibility = unlock_at <= now), source `agent\|maintainer`, agent_rationale. UNIQUE(season_id, repo_id, issue_number) |
 | `claims` | challenge_id, member_id, status `active\|pr_linked\|released\|expired\|done`, claimed_at, expires_at, max_expires_at, last_renewed_at, comment_id, pr_number. **Partial UNIQUE(challenge_id) WHERE status IN ('active','pr_linked')**, which makes double claims impossible at the DB level |
 | `pull_requests` | repo_id, number, author_member_id, challenge_id, claim_id, state, opened_at, merged_at |
@@ -86,17 +87,19 @@ Migrations live in `packages/db/supabase/migrations/`. Running `pnpm db:types` r
 - **Streak:** consecutive IST dates with at least one star.
 - **Leaderboard:** one tab per track (Easy/Medium/Hard/Season) plus Overall. Rank by star count; ties go to whoever reached it first (`last_star_at`).
 - **Leftovers:** past-day daily issues stay claimable and earn stars. They show as "backlog" on the calendar.
+- **Invite codes** (`rules/invite-code.ts`): 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L), stored normalized and shown as `XXXX-XXXX`. What members type is normalized (uppercase, spaces and dashes removed). One code per season, generated in core `createSeason`; rotating it kills the old code but keeps the members. Like Advent of Code private leaderboards.
 - **Claim comment:** posted from the member's own account (user-to-server token). It's either the default template or custom text, and **always** ends with the footer `🎄 Claimed via GitAdvent · locked until <IST time>`. The same comment (`comment_id`) is edited on renew, release and expiry.
 
 ## apps/api (Dev A) — endpoints
 All bodies are zod schemas exported from `packages/shared/src/api.ts`, and the extension's client is typed from them.
 - `POST /auth/github/exchange {code}` swaps the code using the client secret, upserts the member, stores the tokens, and returns a session JWT (signed with `jose`).
-- `GET /me` returns the profile, stars, streak, active claims, and the orgs where the member is a maintainer.
+- `GET /me` returns the profile, stars, streak, active claims, `joinedSeasons` (draft and active seasons the member joined; empty → the extension shows onboarding), `orgs` (orgs of joined seasons plus maintained orgs) and `maintainerOf`.
+- `POST /seasons/join {code}` joins a season. Idempotent (`alreadyMember`). Unknown or rotated code → `invalid_code` (404); ended season → `season_ended` (409); drafts can be joined early.
 - `GET /orgs/:org/today` returns the active season and the live challenges with claim state.
-- `GET /repos/:owner/:repo/challenges` returns a compact map for the content script.
-- `POST /challenges/:id/claim {comment?}`, `POST /claims/:id/renew`, `POST /claims/:id/release`.
-- `GET /seasons/:id/leaderboard?track=`, `GET /seasons/:id/calendar`.
-- Maintainer-only (checked through `org_roles`): `GET /seasons/:id/schedule` (includes hidden challenges), `PATCH /challenges/:id` (day, unlock_at, difficulty, type, duration, auto_merge), `DELETE /challenges/:id`, `POST/PATCH /seasons`, `POST /orgs/:org/api-keys` (an MCP key, shown once).
+- `GET /repos/:owner/:repo/challenges` returns a compact map for the content script, from active seasons the member joined only.
+- `POST /challenges/:id/claim {comment?}` (`not_a_member`, 403, unless the member joined the season), `POST /claims/:id/renew`, `POST /claims/:id/release`.
+- `GET /seasons/:id/leaderboard?track=` (members only), `GET /seasons/:id/calendar`.
+- Maintainer-only (checked through `org_roles`): `GET /seasons/:id/schedule` (includes hidden challenges), `PATCH /challenges/:id` (day, unlock_at, difficulty, type, duration, auto_merge), `DELETE /challenges/:id`, `GET/POST /orgs/:org/seasons`, `PATCH /seasons/:id` (name, status draft → active → ended), `POST /seasons/:id/invite-code` (a new code; the old one stops working, members stay), `POST /orgs/:org/api-keys` (an MCP key, shown once). Seasons in these responses are `ManagedSeason`s, which carry `inviteCode`; members' reads never include it.
 - `POST /webhooks/github` verifies the signature, dedupes by delivery ID, and handles `pull_request` (opened/edited/reopened/closed), `issues.closed` (marks the challenge closed), and `installation*` (upserts orgs and repos).
 - `POST /cron/sweep` (needs `CRON_SECRET`) expires stale claims and edits their comments.
 
@@ -131,6 +134,8 @@ entrypoints/background.ts      auth (chrome.identity.launchWebAuthFlow → api e
 entrypoints/popup/             compact mode: today's 3 challenges, my stars + streak, "Open Pro mode"
                                (chrome.sidePanel.open from the click gesture)
 entrypoints/sidepanel/         Pro mode tabs: Today · Season issues · Calendar · Leaderboard · Me · Manage (maintainers)
+src/views/onboarding.tsx       after sign-in, while no season is joined: join with an invite code, or create
+                               (maintainers → Manage's create form; others → GitHub App install)
 entrypoints/github.content.ts  annotates issue lists and issue pages; shadow-DOM badges + countdown
 src/messaging/protocol.ts      typed messages: navigate(url), focusIssue(n), refresh(), stateChanged
 src/github/selectors.ts        ALL GitHub DOM selectors in one file (GitHub changes its markup)

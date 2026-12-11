@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { Avatar, BrandMark, Button, Icon } from "@gitadvent/ui";
 import { useApp } from "../../src/hooks/app";
+import { setPendingTab } from "../../src/session";
 import { Shell } from "../../src/views/Shell";
 import { TodayView } from "../../src/views/views";
 
@@ -17,15 +18,21 @@ export function App() {
     void browser.windows.getCurrent().then((w) => setWindowId(w.id));
   }, []);
 
-  const openPro = () => {
+  /** `tab`: a Pro-mode tab to open on. Its write must finish before the popup closes, or it's lost. */
+  const openPro = (tab?: string) => {
     if (windowId === undefined) return;
     void browser.sidePanel.open({ windowId });
-    window.close();
+    void (tab ? setPendingTab(tab) : Promise.resolve()).finally(() => window.close());
   };
 
   return (
     <div className="w-[380px]">
-      <Shell header={<PopupHeader onOpenPro={openPro} />} padding="p-3">
+      <Shell
+        header={<PopupHeader onOpenPro={() => openPro()} />}
+        padding="p-3"
+        // The create form lives in Pro mode's Manage tab: open the side panel there.
+        onCreateLeaderboard={() => openPro("manage")}
+      >
         <TodayView compact />
       </Shell>
     </div>

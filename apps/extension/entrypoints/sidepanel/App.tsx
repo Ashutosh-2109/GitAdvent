@@ -2,10 +2,11 @@
  * Pro mode (Chrome side panel). Chrome docks it on the right and GitHub
  * resizes to the left; clicking an issue here drives the GitHub tab.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NotificationsPopover, PopoverAnchor, TopNav, type NavTab } from "@gitadvent/ui";
 import { openIssue, useApp } from "../../src/hooks/app";
 import { useNotifications } from "../../src/hooks/notifications";
+import { getPendingTab, setPendingTab, watchPendingTab } from "../../src/session";
 import { Shell } from "../../src/views/Shell";
 import { CalendarView, LeaderboardView, ManageView, MeView, SeasonIssuesView, TodayView, useActiveSeason } from "../../src/views/views";
 
@@ -13,8 +14,28 @@ type Tab = "today" | "season" | "calendar" | "leaderboard" | "me" | "manage";
 
 export function App() {
   const [tab, setTab] = useState<Tab>("today");
+  // Onboarding's "Create a leaderboard" (here or from the popup) skips onboarding and opens Manage.
+  const [creating, setCreating] = useState(false);
+  const openCreate = () => {
+    setCreating(true);
+    setTab("manage");
+  };
+
+  useEffect(() => {
+    const take = (pending: string | null) => {
+      if (pending !== "manage") return;
+      void setPendingTab(null);
+      setCreating(true);
+      setTab("manage");
+    };
+    // Watch first, then read: a write landing in between is still seen.
+    const unwatch = watchPendingTab(take);
+    void getPendingTab().then(take);
+    return unwatch;
+  }, []);
+
   return (
-    <Shell header={<ProNav tab={tab} onTab={setTab} />}>
+    <Shell header={<ProNav tab={tab} onTab={setTab} />} onCreateLeaderboard={openCreate} skipOnboarding={creating}>
       <ProMode tab={tab} />
     </Shell>
   );

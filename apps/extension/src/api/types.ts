@@ -7,13 +7,18 @@ import type {
   ClaimRequest,
   ClaimResponse,
   ErrorCode,
+  InviteCodeResponse,
+  JoinSeasonRequest,
+  JoinSeasonResponse,
   LeaderboardResponse,
   LeaderboardTrack,
   MeResponse,
   RepoChallengesResponse,
+  ManagedSeason,
   ScheduleResponse,
-  Season,
   SeasonCreate,
+  SeasonPatch,
+  SeasonsResponse,
   TodayResponse,
 } from "@gitadvent/shared";
 
@@ -37,10 +42,14 @@ export interface GitAdventApi {
   release(claimId: string): Promise<ClaimResponse>;
   leaderboard(seasonId: string, track: LeaderboardTrack): Promise<LeaderboardResponse>;
   calendar(seasonId: string): Promise<CalendarResponse>;
+  joinSeason(body: JoinSeasonRequest): Promise<JoinSeasonResponse>;
   // maintainers
   schedule(seasonId: string): Promise<ScheduleResponse>;
   patchChallenge(id: string, patch: ChallengePatch): Promise<ChallengeView>;
   deleteChallenge(id: string): Promise<void>;
-  createSeason(org: string, body: SeasonCreate): Promise<Season>;
+  seasons(org: string): Promise<SeasonsResponse>;
+  createSeason(org: string, body: SeasonCreate): Promise<ManagedSeason>;
+  patchSeason(id: string, patch: SeasonPatch): Promise<ManagedSeason>;
+  rotateInviteCode(seasonId: string): Promise<InviteCodeResponse>;
   createApiKey(org: string): Promise<ApiKeyCreated>;
 }

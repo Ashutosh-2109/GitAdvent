@@ -10,3 +10,5 @@ export * from "./rules/closing-refs";
 export * from "./rules/comment";
 export * from "./rules/highlight";
 export * from "./rules/leaderboard";
+export * from "./rules/season";
+export * from "./rules/invite-code";

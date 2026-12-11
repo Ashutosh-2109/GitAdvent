@@ -53,7 +53,9 @@ The server is stateless, so `tools/list` works without an `initialize` call firs
 
 ## 3. Plan a season
 
-1. Find or create the season. Ask Claude to "list my GitAdvent seasons" (`get_seasons`), or to create one with `create_season`. Use `status: "active"` if it should go live right away: the API can't activate a draft season yet (`PATCH /seasons/:id` is still 501).
+1. Find or create the season. Ask Claude to "list my GitAdvent seasons" (`get_seasons`), or to create one with `create_season`. Use `status: "active"` if it should go live right away. A draft can be started later from the extension's Manage tab (**Start season**) or with `PATCH /seasons/:id` `{"status":"active"}`. An org can have only one active season.
+
+   The `create_season` result includes `invite_code` (e.g. `K7MQ-2XRA`). `get_seasons` lists each season's `invite_code` too. Seasons are private like Advent of Code leaderboards: members enter the code in the extension (**Join a leaderboard**), and only members can claim issues and appear on the leaderboard. The org's maintainers join automatically. To rotate a leaked code, use **Regenerate** in the Manage tab; the old code stops working and members stay in.
 2. Run the planning prompt. In Claude Code, MCP prompts are slash commands:
 
    ```

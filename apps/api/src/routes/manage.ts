@@ -1,14 +1,37 @@
 /**
- * Maintainer routes (the Manage tab): GET /seasons/:id/schedule,
- * PATCH|DELETE /challenges/:id, POST /orgs/:org/seasons, POST /orgs/:org/api-keys.
+ * Maintainer routes (the Manage tab): GET /seasons/:id/schedule, PATCH /seasons/:id,
+ * PATCH|DELETE /challenges/:id, GET|POST /orgs/:org/seasons, POST /seasons/:id/invite-code,
+ * POST /orgs/:org/api-keys. Seasons come back with their invite code (ManagedSeason).
  * Every handler checks org_roles first (403). Writes go through the same
  * core scheduling functions the MCP agent uses.
  */
 import type { Context } from "hono";
 import { createOrgApiKey, db, scheduling } from "@gitadvent/core";
-import { ApiKeyCreated, ChallengePatch, ChallengeView, ScheduleResponse, SeasonCreate, type ErrorCode } from "@gitadvent/shared";
+import {
+  ApiKeyCreated,
+  ChallengePatch,
+  ChallengeView,
+  InviteCodeResponse,
+  ManagedSeason,
+  ScheduleResponse,
+  SeasonCreate,
+  SeasonPatch,
+  SeasonsResponse,
+  type ErrorCode,
+} from "@gitadvent/shared";
 import type { z } from "zod";
-import { CHALLENGE_SELECT, challengeViews, isUuid, likeExact, loadChallengeView, loadSeason, maybe, must } from "../data";
+import {
+  CHALLENGE_SELECT,
+  SEASON_SELECT,
+  challengeViews,
+  isUuid,
+  likeExact,
+  loadChallengeView,
+  loadManagedSeason,
+  maybe,
+  must,
+  toManagedSeason,
+} from "../data";
 import { fail, type AuthEnv } from "../http";
 import { ORG_SELECT, requireMaintainer, type OrgRow } from "../roles";
 
@@ -63,7 +86,7 @@ async function requireChallengeMaintainer(c: Context<AuthEnv>): Promise<string> 
 
 export async function schedule(c: Context<AuthEnv>) {
   const now = new Date();
-  const season = await loadSeason(c.req.param("id"));
+  const season = await loadManagedSeason(c.req.param("id")!);
   if (!season) fail("not_found", "Season not found");
   const seasonRow = must(await db().from("seasons").select("org_id").eq("id", season.id).single(), "load season org");
   await requireMaintainer(c.get("session").memberId, await orgById(seasonRow.org_id));
@@ -87,10 +110,52 @@ export async function deleteChallenge(c: Context<AuthEnv>) {
   return c.body(null, 204);
 }
 
-/** Creates a draft season (same validation and overlap checks as the MCP create_season tool). */
-export async function createSeason(c: Context<AuthEnv>) {
+/** Every season of the org, drafts included, so the Manage tab can start one. */
+export async function listSeasons(c: Context<AuthEnv>) {
   const org = await orgByLogin(c.req.param("org")!);
   await requireMaintainer(c.get("session").memberId, org);
+  const rows = must(
+    await db().from("seasons").select(SEASON_SELECT).eq("org_id", org.id).order("starts_on", { ascending: false }),
+    "load seasons",
+  );
+  return c.json(SeasonsResponse.parse({ seasons: rows.map(toManagedSeason) }));
+}
+
+/** Renames a season or changes its status (draft → active → ended). */
+export async function patchSeason(c: Context<AuthEnv>) {
+  const id = c.req.param("id");
+  if (!isUuid(id)) fail("not_found", "Season not found");
+  const row = maybe(await db().from("seasons").select("org_id").eq("id", id).maybeSingle(), "load season");
+  if (!row) fail("not_found", "Season not found");
+  await requireMaintainer(c.get("session").memberId, await orgById(row.org_id));
+  const patch = await parseBody(c, SeasonPatch);
+
+  await scheduled(() => scheduling.updateSeason(row.org_id, id, patch));
+  const season = await loadManagedSeason(id);
+  if (!season) throw new Error(`updated season ${id} not found`);
+  return c.json(ManagedSeason.parse(season));
+}
+
+/** A new invite code for the season. The old one stops working; members who joined stay in. */
+export async function rotateInviteCode(c: Context<AuthEnv>) {
+  const id = c.req.param("id");
+  if (!isUuid(id)) fail("not_found", "Season not found");
+  const row = maybe(await db().from("seasons").select("org_id").eq("id", id).maybeSingle(), "load season");
+  if (!row) fail("not_found", "Season not found");
+  await requireMaintainer(c.get("session").memberId, await orgById(row.org_id));
+
+  const rotated = await scheduled(() => scheduling.rotateInviteCode(row.org_id, id));
+  return c.json(InviteCodeResponse.parse({ seasonId: rotated.season_id, inviteCode: rotated.invite_code }));
+}
+
+/**
+ * Creates a season, active unless the body says "draft" (same validation and overlap checks as the MCP create_season tool).
+ * The creator and the org's maintainers join it; the response carries the invite code to share.
+ */
+export async function createSeason(c: Context<AuthEnv>) {
+  const { memberId } = c.get("session");
+  const org = await orgByLogin(c.req.param("org")!);
+  await requireMaintainer(memberId, org);
   const body = await parseBody(c, SeasonCreate);
 
   const created = await scheduled(() =>
@@ -103,14 +168,15 @@ export async function createSeason(c: Context<AuthEnv>) {
         unlock_time: body.unlockTime,
         timezone: body.timezone,
         defaults: body.defaults,
-        // Seasons made from the Manage tab go live at once: there is no PATCH /seasons/:id yet to activate a draft.
-        status: "active",
+        // Manage-tab seasons go live at once unless the body asks for a draft (older extension builds send no status).
+        status: body.status ?? "active",
       },
+      { createdByMemberId: memberId },
     ),
   );
-  const season = await loadSeason(created.season_id);
+  const season = await loadManagedSeason(created.season_id);
   if (!season) throw new Error(`created season ${created.season_id} not found`);
-  return c.json(season, 201);
+  return c.json(ManagedSeason.parse(season), 201);
 }
 
 /** A new MCP key for the org's agent. The plaintext key is in this response only. */

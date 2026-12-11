@@ -52,7 +52,8 @@ export function registerSchedulingTools(server: McpServer, org: scheduling.OrgCo
     "create_season",
     {
       title: "Create Season",
-      description: "Creates a GitAdvent season and its configuration for the authenticated organization.",
+      description:
+        "Creates a GitAdvent season and its configuration for the authenticated organization. The result includes invite_code (XXXX-XXXX): give it to the maintainer to share, since only members who join with it can claim issues and appear on the leaderboard. The org's maintainers join automatically.",
       inputSchema: {
         name: z.string().min(1).max(120),
         starts_on: z.string().optional().describe("Start date YYYY-MM-DD in season timezone"),

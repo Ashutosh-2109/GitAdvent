@@ -9,6 +9,7 @@ import type {
   ChallengeView,
   ClaimView,
   LeaderboardResponse,
+  ManagedSeason,
   MeResponse,
   Member,
   ScheduleResponse,
@@ -34,6 +35,8 @@ export function makeFixtures(now: Date = new Date()) {
     status: "active",
     defaults: structuredClone(DEFAULT_SEASON_DEFAULTS) as Season["defaults"],
   };
+  /** The maintainer's view of the same season (Manage tab), with its invite code. */
+  const managedSeason: ManagedSeason = { ...season, inviteCode: "XMAS-STAR" };
   const dayNumber = seasonDayAt(season, now) ?? 1;
   const unlock = (day: number) => iso(unlockAtForDay(season, day));
 
@@ -132,6 +135,7 @@ export function makeFixtures(now: Date = new Date()) {
     stars,
     streak: { current: 3, best: 3 },
     activeClaims: seasonIssues.filter((c) => c.claim?.member.id === me.id),
+    joinedSeasons: [season],
     orgs: ["vit-chapter"],
     maintainerOf: ["vit-chapter"],
   };
@@ -176,11 +180,11 @@ export function makeFixtures(now: Date = new Date()) {
     unlockAt: unlock(dayNumber + 1),
   });
   const schedule: ScheduleResponse = {
-    season,
+    season: managedSeason,
     challenges: [...backlog, ...todayChallenges, hidden, ...seasonIssues],
   };
 
-  return { now, season, members, me, today: todayResponse, meResponse: me_, leaderboard, calendar, schedule };
+  return { now, season, managedSeason, members, me, today: todayResponse, meResponse: me_, leaderboard, calendar, schedule };
 }
 
 export type Fixtures = ReturnType<typeof makeFixtures>;

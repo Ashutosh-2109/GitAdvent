@@ -19,15 +19,14 @@ const STATUS: Record<ErrorCode, 400 | 401 | 403 | 404 | 409 | 502> = {
   not_claimable: 409,
   not_renewable: 409,
   github_error: 502,
+  invalid_code: 404,
+  season_ended: 409,
+  not_a_member: 403,
 };
 
 export function fail(code: ErrorCode, message: string): never {
   throw new HTTPException(STATUS[code], { res: Response.json({ code, message }, { status: STATUS[code] }) });
 }
-
-export const notImplemented = (what: string) => (): never => {
-  throw new HTTPException(501, { res: Response.json({ code: "github_error", message: `${what} is not implemented yet` }, { status: 501 }) });
-};
 
 export type SessionClaims = { memberId: string; login: string };
 const secret = () => new TextEncoder().encode(env.sessionJwtSecret());

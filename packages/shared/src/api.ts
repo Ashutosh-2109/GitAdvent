@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { CUSTOM_COMMENT_MAX, SEASON_LENGTH } from "./constants";
+import { normalizeInviteCode } from "./rules/invite-code";
 import {
   ChallengeStatus,
   ChallengeType,
@@ -50,6 +51,13 @@ export const Season = z.object({
   defaults: SeasonDefaults,
 });
 export type Season = z.infer<typeof Season>;
+
+/**
+ * A season as its maintainers see it: plus the invite code members join with
+ * ("XXXX-XXXX"). Members' reads (today, calendar, /me) never carry the code.
+ */
+export const ManagedSeason = Season.extend({ inviteCode: z.string() });
+export type ManagedSeason = z.infer<typeof ManagedSeason>;
 
 export const ClaimView = z.object({
   id: z.string(),
@@ -111,7 +119,9 @@ export const MeResponse = z.object({
   stars: z.array(Star),
   streak: Streak,
   activeClaims: z.array(ChallengeView),
-  /** Org logins with GitAdvent installed that this member belongs to. */
+  /** Seasons this member joined with an invite code (draft and active; ended ones are left out). Empty = show onboarding. */
+  joinedSeasons: z.array(Season),
+  /** Org logins of joinedSeasons, plus the installed orgs this member maintains. */
   orgs: z.array(z.string()),
   /** Org logins where this member is a maintainer (sees the Manage tab). */
   maintainerOf: z.array(z.string()),
@@ -182,6 +192,17 @@ export type ClaimRequest = z.infer<typeof ClaimRequest>;
 export const ClaimResponse = z.object({ challenge: ChallengeView });
 export type ClaimResponse = z.infer<typeof ClaimResponse>;
 
+/** POST /seasons/join. The code is normalized (case, spaces and dashes don't matter). */
+export const JoinSeasonRequest = z.object({ code: z.string().trim().min(1, "Enter an invite code").transform(normalizeInviteCode) });
+export type JoinSeasonRequest = z.input<typeof JoinSeasonRequest>;
+
+export const JoinSeasonResponse = z.object({
+  season: Season,
+  /** true when the member had already joined (joining is idempotent). */
+  alreadyMember: z.boolean(),
+});
+export type JoinSeasonResponse = z.infer<typeof JoinSeasonResponse>;
+
 // ---------- scheduling (shared by MCP tools and the Manage tab) ----------
 
 export const ScheduleItem = z
@@ -221,7 +242,7 @@ export const ChallengePatch = z.object({
 export type ChallengePatch = z.infer<typeof ChallengePatch>;
 
 export const ScheduleResponse = z.object({
-  season: Season,
+  season: ManagedSeason,
   /** Includes hidden (not yet unlocked) challenges — maintainers only. */
   challenges: z.array(ChallengeView),
 });
@@ -233,8 +254,30 @@ export const SeasonCreate = Season.pick({
   lengthDays: true,
   unlockTime: true,
   timezone: true,
-}).extend({ defaults: SeasonDefaults.optional() });
+}).extend({
+  defaults: SeasonDefaults.optional(),
+  /** Omitted: POST /orgs/:org/seasons (Manage tab) makes it "active", MCP create_season makes it "draft". An org has at most one active season. */
+  status: z.enum(["draft", "active"]).optional(),
+});
 export type SeasonCreate = z.infer<typeof SeasonCreate>;
+
+/** PATCH /seasons/:id. Dates and length are fixed once created (challenges' unlock_at derive from them). */
+export const SeasonPatch = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    /** Allowed moves: canChangeSeasonStatus() in rules/season.ts. */
+    status: SeasonStatus.optional(),
+  })
+  .refine((p) => p.name !== undefined || p.status !== undefined, { message: "Nothing to change" });
+export type SeasonPatch = z.infer<typeof SeasonPatch>;
+
+/** GET /orgs/:org/seasons (maintainers): every season, newest start first, drafts included. */
+export const SeasonsResponse = z.object({ seasons: z.array(ManagedSeason) });
+export type SeasonsResponse = z.infer<typeof SeasonsResponse>;
+
+/** POST /seasons/:id/invite-code (maintainers): a fresh code; the old one stops working, members stay. */
+export const InviteCodeResponse = z.object({ seasonId: z.string(), inviteCode: z.string() });
+export type InviteCodeResponse = z.infer<typeof InviteCodeResponse>;
 
 export const ApiKeyCreated = z.object({ id: z.string(), prefix: z.string(), key: z.string() });
 export type ApiKeyCreated = z.infer<typeof ApiKeyCreated>;
@@ -252,6 +295,12 @@ export const ErrorCode = z.enum([
   "not_claimable",
   "not_renewable",
   "github_error",
+  /** POST /seasons/join: no season has this code (or it was rotated). */
+  "invalid_code",
+  /** POST /seasons/join: the season is over. */
+  "season_ended",
+  /** Claiming in a season you haven't joined. */
+  "not_a_member",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 

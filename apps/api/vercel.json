@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
+  "regions": [
+    "sin1"
+  ],
   "schedules": {
     "cron-sweep": {
       "schedule": "*/15 * * * *",

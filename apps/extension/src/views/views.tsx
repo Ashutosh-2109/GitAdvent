@@ -3,7 +3,7 @@
  * Designers: change how things LOOK in packages/ui; this file wires data.
  */
 import { useState } from "react";
-import type { ApiKeyCreated, ChallengeView, Difficulty, LeaderboardTrack, Season, SeasonCreate } from "@gitadvent/shared";
+import type { ApiKeyCreated, ChallengeView, Difficulty, LeaderboardTrack, ManagedSeason, Season, SeasonCreate } from "@gitadvent/shared";
 import { DEFAULT_TIMEZONE, addDays, daysBetween, localDate } from "@gitadvent/shared";
 import {
   ActiveClaimCard,
@@ -13,6 +13,8 @@ import {
   DifficultyCard,
   EmptyState,
   Icon,
+  InviteCodeCard,
+  JoinLeaderboardForm,
   LeaderboardTable,
   Notice,
   PageHeader,
@@ -25,6 +27,8 @@ import {
 import { api } from "../api/client";
 import { openIssue, useApp } from "../hooks/app";
 import { useAction, useData } from "../hooks/data";
+import { useCopy, useJoinSeason } from "../hooks/membership";
+import { openInstallPage } from "../install";
 import { ChallengeList } from "./ChallengeList";
 
 export function Loading() {
@@ -38,7 +42,7 @@ export function ErrorView({ error }: { error: Error }) {
 /** The org's active season + today's challenges (shared by most tabs). */
 export function useActiveSeason() {
   const { org } = useApp();
-  return useData(() => api.today(org!), [org], !!org);
+  return useData(() => api.today(org!), [org], !!org, `today:${org}`);
 }
 
 /** "Dec 7" from "2026-12-07". */
@@ -149,7 +153,7 @@ export function SeasonIssuesView() {
 export function CalendarView() {
   const today = useActiveSeason();
   const season = today.data?.season;
-  const cal = useData(() => api.calendar(season!.id), [season?.id], !!season);
+  const cal = useData(() => api.calendar(season!.id), [season?.id], !!season, `calendar:${season?.id}`);
   if (today.data && !season) return <EmptyState>No active season.</EmptyState>;
   const range = season && `${shortDate(season.startsOn, { month: "short", day: "2-digit" })}–${shortDate(addDays(season.startsOn, season.lengthDays - 1), { day: "2-digit" })}`;
   return (
@@ -165,7 +169,7 @@ export function LeaderboardView() {
   const today = useActiveSeason();
   const [track, setTrack] = useState<LeaderboardTrack>("overall");
   const seasonId = today.data?.season?.id;
-  const board = useData(() => api.leaderboard(seasonId!, track), [seasonId, track], !!seasonId);
+  const board = useData(() => api.leaderboard(seasonId!, track), [seasonId, track], !!seasonId, `leaderboard:${seasonId}:${track}`);
   const body =
     today.data && !today.data.season ? (
       <EmptyState>No active season.</EmptyState>
@@ -186,6 +190,7 @@ export function MeView() {
   const { me, signOut, org, setOrg } = useApp();
   if (!me.data) return me.error ? <ErrorView error={me.error} /> : <Loading />;
   const { member, stars, streak, activeClaims, orgs } = me.data;
+  const joinedSeasons = me.data.joinedSeasons ?? [];
   return (
     <div className="flex min-h-[calc(100vh-110px)] flex-col justify-between gap-6">
       <div className="flex flex-col gap-[26px]">
@@ -201,6 +206,7 @@ export function MeView() {
             </div>
           )}
         </Section>
+        <YourLeaderboards seasons={joinedSeasons} />
         {orgs.length > 1 && (
           <Section title="Organisation">
             <select className="rounded-[10px] border border-border-strong bg-surface-2 px-2 py-1.5 text-sm text-fg" value={org ?? ""} onChange={(e) => setOrg(e.target.value)}>
@@ -210,6 +216,16 @@ export function MeView() {
             </select>
           </Section>
         )}
+        <Section title="Your project">
+          <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+            <p className="text-xs text-fg-muted">
+              Run a season on your own repos: install the GitAdvent GitHub App on your account or org and pick the repos. Owners and org admins then get a Manage tab here.
+            </p>
+            <Button variant="secondary" className="self-start" onClick={openInstallPage}>
+              Add your project
+            </Button>
+          </div>
+        </Section>
       </div>
       <div className="flex flex-col gap-3.5">
         <div className="h-px bg-border" />
@@ -218,6 +234,60 @@ export function MeView() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The seasons this member joined, plus "Join another leaderboard" with an invite code. */
+function YourLeaderboards({ seasons }: { seasons: Season[] }) {
+  const [joining, setJoining] = useState(false);
+  const [joined, setJoined] = useState<string | null>(null);
+  const { join, busy, error, clearError } = useJoinSeason((res) => {
+    setJoining(false);
+    setJoined(res.alreadyMember ? `You're already in ${res.season.name}.` : `Joined ${res.season.name}. Its challenges are in your tabs now.`);
+  });
+
+  return (
+    <Section title="Your leaderboards" aside={`${seasons.length} joined`}>
+      <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+        {seasons.length === 0 ? (
+          <p className="text-xs text-fg-muted">You haven't joined a leaderboard yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {seasons.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate font-semibold text-fg">
+                  {s.name} <span className="font-normal text-fg-muted">· {s.orgLogin}</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-fg-muted">{s.status === "draft" ? `starts ${shortDate(s.startsOn)}` : "live"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {joined && <Notice>{joined}</Notice>}
+        {joining ? (
+          <JoinLeaderboardForm
+            busy={busy}
+            error={error}
+            onJoin={(code) => void join(code)}
+            onCancel={() => {
+              setJoining(false);
+              clearError();
+            }}
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            className="self-start"
+            onClick={() => {
+              setJoining(true);
+              setJoined(null);
+            }}
+          >
+            Join another leaderboard
+          </Button>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -234,11 +304,30 @@ export function ManageView() {
   const { org } = useApp();
   const today = useActiveSeason();
   const season = today.data?.season;
-  const schedule = useData(() => api.schedule(season!.id), [season?.id], !!season);
+  const schedule = useData(() => api.schedule(season!.id), [season?.id], !!season, `schedule:${season?.id}`);
+  // No active season: drafts (from the agent's create_season, say) can be started from here.
+  const noSeason = !!org && today.data?.season === null;
+  const seasons = useData(() => api.seasons(org!), [org, noSeason], noSeason, `seasons:${org}`);
+  const drafts = seasons.data?.seasons.filter((s) => s.status === "draft") ?? [];
   const action = useAction();
   const [key, setKey] = useState<ApiKeyCreated | null>(null);
+  // The season this view just created: its code gets the big "share this" card.
+  const [created, setCreated] = useState<ManagedSeason | null>(null);
+  const copy = useCopy();
 
   if (!today.data) return today.error ? <ErrorView error={today.error} /> : <Loading />;
+
+  const inviteCard = (s: ManagedSeason) => (
+    <InviteCodeCard
+      code={s.inviteCode}
+      seasonName={s.name}
+      created={created?.id === s.id}
+      copied={copy.isCopied(s.inviteCode)}
+      onCopy={() => void copy.copy(s.inviteCode)}
+      busy={action.busy}
+      onRegenerate={() => void action.run(() => api.rotateInviteCode(s.id))}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -248,6 +337,7 @@ export function ManageView() {
 
         {season ? (
           <>
+            {schedule.data && inviteCard(schedule.data.season)}
             <SeasonBanner name={season.name} daysLeft={daysLeft(season, new Date())} unlockTime={season.unlockTime} />
             {!schedule.data ? (
               schedule.error ? <ErrorView error={schedule.error} /> : <Loading />
@@ -264,9 +354,37 @@ export function ManageView() {
             )}
           </>
         ) : (
-          <CreateSeasonForm org={org!} onCreate={(body) => void action.run(() => api.createSeason(org!, body))} busy={action.busy} />
+          <>
+            {created && inviteCard(created)}
+            {drafts.length > 0 && (
+              <DraftSeasons
+                drafts={drafts}
+                busy={action.busy}
+                isCopied={copy.isCopied}
+                onCopy={(code) => void copy.copy(code)}
+                onStart={(id) => void action.run(() => api.patchSeason(id, { status: "active" }))}
+              />
+            )}
+            <CreateSeasonForm
+              org={org!}
+              busy={action.busy}
+              onCreate={async (body) => {
+                const season = await action.run(() => api.createSeason(org!, body));
+                if (season) setCreated(season);
+              }}
+            />
+          </>
         )}
       </div>
+
+      <Section title="Repositories">
+        <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+          <p className="text-xs text-fg-muted">Choose which of {org}'s repos GitAdvent can schedule issues from.</p>
+          <Button variant="secondary" className="self-start" onClick={openInstallPage}>
+            Change repos on GitHub
+          </Button>
+        </div>
+      </Section>
 
       <Section title="Agent access (MCP)">
         <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
@@ -284,7 +402,44 @@ export function ManageView() {
   );
 }
 
-function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: SeasonCreate) => void; busy: boolean }) {
+function DraftSeasons({
+  drafts,
+  busy,
+  onStart,
+  onCopy,
+  isCopied,
+}: {
+  drafts: ManagedSeason[];
+  busy: boolean;
+  onStart: (id: string) => void;
+  onCopy: (code: string) => void;
+  isCopied: (code: string) => boolean;
+}) {
+  return (
+    <Section title="Draft seasons">
+      <div className="flex flex-col gap-2.5">
+        {drafts.map((d) => (
+          <div key={d.id} className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface p-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-fg">{d.name}</p>
+              <p className="text-xs text-fg-muted">
+                {shortDate(d.startsOn)} – {shortDate(addDays(d.startsOn, d.lengthDays - 1))} · unlocks {d.unlockTime}
+              </p>
+              <button className="mt-0.5 text-xs text-fg-muted hover:text-fg" title="Copy invite code (members can join a draft early)" onClick={() => onCopy(d.inviteCode)}>
+                Code <span className="font-mono font-semibold tracking-[1.5px] text-accent-text">{d.inviteCode}</span> · {isCopied(d.inviteCode) ? "copied" : "copy"}
+              </button>
+            </div>
+            <Button disabled={busy} onClick={() => onStart(d.id)}>
+              Start season
+            </Button>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: SeasonCreate) => void | Promise<void>; busy: boolean }) {
   const tomorrow = addDays(localDate(new Date(), DEFAULT_TIMEZONE), 1);
   const [form, setForm] = useState<SeasonCreate>({ name: "Winter Season", startsOn: tomorrow, lengthDays: 10, unlockTime: "18:00", timezone: DEFAULT_TIMEZONE });
   const field = "mt-1 w-full rounded-[8px] border border-border-strong/70 bg-surface-2 px-2 py-1.5 text-sm text-fg";
@@ -296,7 +451,7 @@ function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: 
         className="grid grid-cols-2 gap-3 rounded-card border border-border bg-surface p-3 text-xs text-fg-muted"
         onSubmit={(e) => {
           e.preventDefault();
-          onCreate(form);
+          void onCreate({ ...form, status: "active" });
         }}
       >
         <label className="col-span-2">
@@ -317,7 +472,7 @@ function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: 
         </label>
         <div className="flex items-end">
           <Button type="submit" disabled={busy} className="w-full">
-            Create season
+            Start season
           </Button>
         </div>
       </form>

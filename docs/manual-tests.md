@@ -631,7 +631,7 @@ Each test says whether **one person with two Chrome profiles** can do it alone. 
 
 These are known and listed in AGENTS.md, or are deliberate. A test would just fail or waste time.
 
-- **Activating a season.** `PATCH /seasons/:id` returns 501. A season created with the Manage tab's form stays `draft`, and the form only appears when there's no active season. Don't create seasons on the live DB.
+- **Creating or starting seasons on the live DB.** The Manage tab can now start a season (and drafts), but the form and draft list only appear when the org has no active season, and the demo org has one. Don't end or create seasons on the live DB.
 - **Reopening an issue.** `issues.reopened` isn't handled.
 - **Claims on an issue closed by hand** stay live until they expire. Release the claim before closing an issue (S-L-2).
 - **One PR closing several challenge issues.** `pull_requests.challenge_id` keeps only the last one.

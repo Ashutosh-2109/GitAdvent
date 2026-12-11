@@ -10,7 +10,10 @@ import {
   SeasonCreate,
   SeasonStatus,
   addDays,
+  canChangeSeasonStatus,
   daysBetween,
+  formatInviteCode,
+  generateInviteCode,
   isClaimLive,
   isUnlocked,
   localDate,
@@ -20,6 +23,7 @@ import {
   type ClaimStatus,
   type Difficulty,
   type SeasonDefaults,
+  type SeasonPatch,
 } from "@gitadvent/shared";
 import { db } from "../db";
 import { SchedulingError } from "./errors";
@@ -61,7 +65,7 @@ export async function listSeasons(
 ) {
   let query = db()
     .from("seasons")
-    .select("id, org_id, name, starts_on, length_days, unlock_time, timezone, status, defaults, created_at")
+    .select("id, org_id, name, starts_on, length_days, unlock_time, timezone, status, defaults, invite_code, created_at")
     .eq("org_id", orgId)
     .order("starts_on", { ascending: false });
 
@@ -79,9 +83,58 @@ export async function listSeasons(
     timezone: s.timezone,
     status: s.status,
     defaults: (s.defaults as SeasonDefaults | null) ?? DEFAULT_SEASON_DEFAULTS,
+    invite_code: formatInviteCode(s.invite_code),
   }));
 }
 
+const PG_UNIQUE_VIOLATION = "23505";
+const INVITE_CODE_ATTEMPTS = 5;
+
+/** True for a unique violation on seasons.invite_code (a code collision: draw again). */
+function isInviteCodeCollision(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === PG_UNIQUE_VIOLATION && (error.message ?? "").includes("invite_code");
+}
+
+/**
+ * Adds members to a season (idempotent). Used on create for the creator and
+ * the org's maintainers; members join later through POST /seasons/join.
+ */
+export async function addSeasonMembers(seasonId: string, memberIds: string[]): Promise<void> {
+  const unique = [...new Set(memberIds)];
+  if (unique.length === 0) return;
+  const { error } = await db()
+    .from("season_members")
+    .upsert(
+      unique.map((member_id) => ({ season_id: seasonId, member_id })),
+      { onConflict: "season_id,member_id", ignoreDuplicates: true },
+    );
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to add season members: ${error.message}`);
+}
+
+async function orgMaintainerIds(orgId: string): Promise<string[]> {
+  const { data, error } = await db().from("org_roles").select("member_id").eq("org_id", orgId).eq("role", "maintainer");
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to load maintainers: ${error.message}`);
+  return (data ?? []).map((r) => r.member_id);
+}
+
+/** Gives a season a new invite code. The old code stops working; existing members stay in. */
+export async function rotateInviteCode(orgId: string, seasonId: string): Promise<{ season_id: string; invite_code: string }> {
+  await requireOrgSeason(orgId, seasonId);
+  for (let attempt = 0; attempt < INVITE_CODE_ATTEMPTS; attempt++) {
+    const code = generateInviteCode();
+    const { error } = await db().from("seasons").update({ invite_code: code }).eq("id", seasonId).select("id").single();
+    if (isInviteCodeCollision(error)) continue;
+    if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to rotate invite code: ${error.message}`);
+    return { season_id: seasonId, invite_code: formatInviteCode(code) };
+  }
+  throw new SchedulingError("INTERNAL_ERROR", "Couldn't find a free invite code, try again");
+}
+
+/**
+ * Creates a season with a fresh invite code. The creator (when known: the
+ * Manage tab passes them, MCP agents have none) and the org's maintainers
+ * join it right away.
+ */
 export async function createSeason(
   org: OrgContext,
   input: {
@@ -97,6 +150,7 @@ export async function createSeason(
     status?: "draft" | "active";
     defaults?: SeasonDefaults;
   },
+  opts: { createdByMemberId?: string } = {},
 ) {
   const timezone = input.timezone?.trim() || DEFAULT_TIMEZONE;
   const startsOn =
@@ -162,23 +216,34 @@ export async function createSeason(
 
   const defaults = parsed.data.defaults ?? DEFAULT_SEASON_DEFAULTS;
   const status = input.status ?? "draft";
+  if (status === "active") await assertNoOtherActiveSeason(org.id);
 
-  const { data: created, error: insErr } = await client
-    .from("seasons")
-    .insert({
-      org_id: org.id,
-      name: parsed.data.name,
-      starts_on: parsed.data.startsOn,
-      length_days: parsed.data.lengthDays,
-      unlock_time: parsed.data.unlockTime,
-      timezone: parsed.data.timezone,
-      status,
-      defaults,
-    })
-    .select("id, name, starts_on, length_days, unlock_time, timezone, status, defaults")
-    .single();
+  const insertSeason = () =>
+    client
+      .from("seasons")
+      .insert({
+        org_id: org.id,
+        name: parsed.data.name,
+        starts_on: parsed.data.startsOn,
+        length_days: parsed.data.lengthDays,
+        unlock_time: parsed.data.unlockTime,
+        timezone: parsed.data.timezone,
+        status,
+        defaults,
+        invite_code: generateInviteCode(),
+      })
+      .select("id, name, starts_on, length_days, unlock_time, timezone, status, defaults, invite_code")
+      .single();
 
-  if (insErr) throw new SchedulingError("INTERNAL_ERROR", `Failed to create season: ${insErr.message}`);
+  let inserted = await insertSeason();
+  for (let attempt = 1; attempt < INVITE_CODE_ATTEMPTS && isInviteCodeCollision(inserted.error); attempt++) {
+    inserted = await insertSeason();
+  }
+  const { data: created, error: insErr } = inserted;
+  if (insErr || !created) throw new SchedulingError("INTERNAL_ERROR", `Failed to create season: ${insErr?.message ?? "no row returned"}`);
+
+  const maintainers = await orgMaintainerIds(org.id);
+  await addSeasonMembers(created.id, [...maintainers, ...(opts.createdByMemberId ? [opts.createdByMemberId] : [])]);
 
   return {
     season_id: created.id,
@@ -189,8 +254,37 @@ export async function createSeason(
     unlock_time: normalizeTimeOfDay(created.unlock_time),
     timezone: created.timezone,
     status: created.status,
+    invite_code: formatInviteCode(created.invite_code),
+    invite_note: "Share this invite code: members enter it in the GitAdvent extension to join the season's leaderboard. Only members can claim issues.",
     validation_summary: "Season validated and created successfully",
   };
+}
+
+/**
+ * Members only ever see an org's one active season (/orgs/:org/today), so a
+ * second one would hide the first. End the current season before starting another.
+ */
+async function assertNoOtherActiveSeason(orgId: string, exceptSeasonId?: string): Promise<void> {
+  let query = db().from("seasons").select("id, name").eq("org_id", orgId).eq("status", "active");
+  if (exceptSeasonId) query = query.neq("id", exceptSeasonId);
+  const { data, error } = await query.limit(1).maybeSingle();
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to check active seasons: ${error.message}`);
+  if (data) throw new SchedulingError("CONFLICT", `"${data.name}" is already active. End it before starting another season.`);
+}
+
+/** Renames a season or moves it along draft → active → ended (canChangeSeasonStatus). */
+export async function updateSeason(orgId: string, seasonId: string, patch: SeasonPatch): Promise<void> {
+  const season = await requireOrgSeason(orgId, seasonId);
+  if (patch.status && !canChangeSeasonStatus(season.status, patch.status)) {
+    throw new SchedulingError("VALIDATION_ERROR", `A season can't go from ${season.status} to ${patch.status}`);
+  }
+  if (patch.status === "active" && season.status !== "active") await assertNoOtherActiveSeason(orgId, seasonId);
+
+  const { error } = await db()
+    .from("seasons")
+    .update({ ...(patch.name !== undefined && { name: patch.name }), ...(patch.status && { status: patch.status }) })
+    .eq("id", seasonId);
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to update season: ${error.message}`);
 }
 
 export async function getSeasonStatus(orgId: string, seasonId: string) {

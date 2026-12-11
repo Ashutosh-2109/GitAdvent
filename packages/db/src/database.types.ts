@@ -310,16 +310,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"seasons": {
+                },"season_members": {
                   Row: {
-                    "created_at": string,"defaults": NonNullable<Json>,"id": string,"length_days": number,"name": string,"org_id": string,"starts_on": string,"status": Database["public"]['Enums']["season_status"],"timezone": string,"unlock_time": string
+                    "joined_at": string,"member_id": string,"season_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"length_days": number,"name": string,"org_id": string,"starts_on": string,"status"?: Database["public"]['Enums']["season_status"],"timezone"?: string,"unlock_time": string
+                    "joined_at"?: string,"member_id": string,"season_id": string
                   }
                   Update: {
-                    "created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"length_days"?: number,"name"?: string,"org_id"?: string,"starts_on"?: string,"status"?: Database["public"]['Enums']["season_status"],"timezone"?: string,"unlock_time"?: string
+                    "joined_at"?: string,"member_id"?: string,"season_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "season_members_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "season_members_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"seasons": {
+                  Row: {
+                    "created_at": string,"defaults": NonNullable<Json>,"id": string,"invite_code": string,"length_days": number,"name": string,"org_id": string,"starts_on": string,"status": Database["public"]['Enums']["season_status"],"timezone": string,"unlock_time": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"invite_code"?: string,"length_days": number,"name": string,"org_id": string,"starts_on": string,"status"?: Database["public"]['Enums']["season_status"],"timezone"?: string,"unlock_time": string
+                  }
+                  Update: {
+                    "created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"invite_code"?: string,"length_days"?: number,"name"?: string,"org_id"?: string,"starts_on"?: string,"status"?: Database["public"]['Enums']["season_status"],"timezone"?: string,"unlock_time"?: string
                   }
                   Relationships: [
                     {
@@ -390,7 +416,7 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "gen_invite_code": { Args: never; Returns: string }
           }
           Enums: {
             "challenge_source": "agent"|"maintainer","challenge_status": "open"|"pr_open"|"merged"|"closed","challenge_type": "daily"|"season","claim_status": "active"|"pr_linked"|"released"|"expired"|"done","difficulty": "easy"|"medium"|"hard","merge_approval_status": "pending"|"approved"|"rejected"|"expired","merge_mode": "approval_required"|"autonomous","org_role": "maintainer"|"member","season_status": "draft"|"active"|"ended","star_kind": "pr"|"merge","track": "easy"|"medium"|"hard"|"season"

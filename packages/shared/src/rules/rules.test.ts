@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SEASON_DEFAULTS, COMMENT_MARKER, starColorKey } from "../constants";
-import { ChallengePatch, ScheduleItem } from "../api";
+import { ChallengePatch, JoinSeasonRequest, ScheduleItem, SeasonCreate, SeasonPatch } from "../api";
 import { makeFixtures } from "../fixtures";
 import { canRenew, claimBlockReason, claimWindow, isClaimLive, renewedExpiry } from "./claims";
 import { parseClosingRefs } from "./closing-refs";
 import { buildClaimComment } from "./comment";
 import { highlightState } from "./highlight";
 import { rankRows } from "./leaderboard";
+import { INVITE_CODE_ALPHABET, formatInviteCode, generateInviteCode, isValidInviteCode, normalizeInviteCode } from "./invite-code";
+import { canChangeSeasonStatus } from "./season";
 import { evaluatePrLinked, evaluatePrMerged } from "./stars";
 import { computeStreak } from "./streak";
 import { HOUR, localDate, zonedTimeToUtc } from "./time";
@@ -142,6 +144,71 @@ describe("schedule validation", () => {
     expect(ScheduleItem.safeParse({ repo: "vit/app", issueNumber: 1, type: "daily", difficulty: "easy", dayNumber: 2 }).success).toBe(true);
     expect(ScheduleItem.safeParse({ repo: "vit/app", issueNumber: 1, type: "season", dayNumber: 2 }).success).toBe(false);
     expect(ChallengePatch.safeParse({ autoMerge: true }).success).toBe(true);
+  });
+});
+
+describe("season lifecycle", () => {
+  it("drafts go live or are dropped, live seasons only end, ended is final", () => {
+    expect(canChangeSeasonStatus("draft", "active")).toBe(true);
+    expect(canChangeSeasonStatus("draft", "ended")).toBe(true);
+    expect(canChangeSeasonStatus("active", "ended")).toBe(true);
+    expect(canChangeSeasonStatus("active", "active")).toBe(true);
+    expect(canChangeSeasonStatus("active", "draft")).toBe(false);
+    expect(canChangeSeasonStatus("ended", "active")).toBe(false);
+  });
+  it("validates season create and patch bodies", () => {
+    const base = { name: "S", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata" };
+    expect(SeasonCreate.safeParse({ ...base, status: "active" }).success).toBe(true);
+    expect(SeasonCreate.safeParse({ ...base, status: "ended" }).success).toBe(false);
+    expect(SeasonPatch.safeParse({ status: "active" }).success).toBe(true);
+    expect(SeasonPatch.safeParse({ name: "  " }).success).toBe(false);
+    expect(SeasonPatch.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("invite codes", () => {
+  it("generates 8 characters from the look-alike-free alphabet", () => {
+    for (let i = 0; i < 200; i++) {
+      const code = generateInviteCode();
+      expect(code).toMatch(/^[A-Z2-9]{8}$/);
+      expect(code).not.toMatch(/[01OIL]/);
+      expect(isValidInviteCode(code)).toBe(true);
+    }
+  });
+  it("redraws biased bytes and is deterministic with an injected source", () => {
+    // 248 is the first byte above the bias limit (31 * 8): skipped, then 0..7 map to A..H.
+    const bytes = () => Uint8Array.from([248, 255, 0, 1, 2, 3, 4, 5, 6, 7, 0, 0, 0, 0, 0, 0]);
+    expect(generateInviteCode(bytes)).toBe("ABCDEFGH");
+    // 30 → '9', 31 wraps back to 'A'.
+    expect(generateInviteCode(() => Uint8Array.from([30, 31, 61, 62, 92, 93, 123, 124, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe("9A9A9A9A");
+  });
+  it("draws again when a batch is all biased bytes", () => {
+    let calls = 0;
+    const bytes = (n: number) => (calls++ === 0 ? new Uint8Array(n).fill(250) : new Uint8Array(n).fill(INVITE_CODE_ALPHABET.length - 1));
+    expect(generateInviteCode(bytes)).toBe("99999999");
+    expect(calls).toBe(2);
+  });
+  it("normalizes what members type", () => {
+    expect(normalizeInviteCode(" xmas-star ")).toBe("XMASSTAR");
+    expect(normalizeInviteCode("xm as - st ar")).toBe("XMASSTAR");
+    expect(normalizeInviteCode("XMAS--STAR")).toBe("XMASSTAR");
+  });
+  it("validates length and alphabet", () => {
+    expect(isValidInviteCode("XMASSTAR")).toBe(true);
+    expect(isValidInviteCode("XMAS-STAR")).toBe(false); // not normalized
+    expect(isValidInviteCode("XMASSTA")).toBe(false);
+    expect(isValidInviteCode("XMASSTARS")).toBe(false);
+    expect(isValidInviteCode("XMASST0R")).toBe(false);
+    expect(isValidInviteCode("XMASSTIL")).toBe(false);
+    expect(isValidInviteCode("xmasstar")).toBe(false);
+  });
+  it("formats as XXXX-XXXX", () => {
+    expect(formatInviteCode("XMASSTAR")).toBe("XMAS-STAR");
+    expect(formatInviteCode("xmas-star")).toBe("XMAS-STAR");
+  });
+  it("join requests accept any spacing and case", () => {
+    expect(JoinSeasonRequest.parse({ code: " xmas star " }).code).toBe("XMASSTAR");
+    expect(JoinSeasonRequest.safeParse({ code: "" }).success).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import { makeFixtures } from "@gitadvent/shared/fixtures";
 import { ActiveClaimCard, CalendarGrid, LeaderboardTable, ProfileHeader } from "./boards";
 import { ChallengeCard, DifficultyCard } from "./ChallengeCard";
 import { NotificationsPopover, TopNav, type NavTab } from "./navigation";
+import { InviteCodeCard, JoinLeaderboardForm, OnboardingScreen } from "./onboarding";
 import { Icon } from "./icons";
 import { Button, Chip, PageHeader, Pill, Section } from "./primitives";
 import { ScheduleTable, SeasonBanner } from "./ScheduleTable";
@@ -138,15 +139,85 @@ export const Me: Story = () => (
   </Frame>
 );
 
-export const Manage: Story = () => (
-  <Frame tab="manage">
-    <div className="flex flex-col gap-3">
-      <PageHeader title="Manage Issues" subtitle="Configure and organize your seasonal challenges." />
-      <SeasonBanner name={f.season.name} daysLeft={f.season.lengthDays - (f.today.dayNumber ?? 1) + 1} unlockTime={f.season.unlockTime} />
-      <ScheduleTable challenges={f.schedule.challenges} lengthDays={f.season.lengthDays} now={f.now} onChange={() => {}} onRemove={() => {}} />
-    </div>
+export const Manage: Story = () => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Frame tab="manage">
+      <div className="flex flex-col gap-3">
+        <PageHeader title="Manage Issues" subtitle="Configure and organize your seasonal challenges." />
+        <InviteCodeCard code={f.managedSeason.inviteCode} seasonName={f.season.name} copied={copied} onCopy={() => setCopied(true)} onRegenerate={() => setCopied(false)} />
+        <SeasonBanner name={f.season.name} daysLeft={f.season.lengthDays - (f.today.dayNumber ?? 1) + 1} unlockTime={f.season.unlockTime} />
+        <ScheduleTable challenges={f.schedule.challenges} lengthDays={f.season.lengthDays} now={f.now} onChange={() => {}} onRemove={() => {}} />
+      </div>
+    </Frame>
+  );
+};
+
+/** First screen after sign-in when the member hasn't joined a season (no tabs yet). */
+function OnboardingFrame({ children }: { children: ReactNode }) {
+  return <div className="-m-4 w-[432px] min-h-screen bg-canvas px-5 pt-5 pb-6">{children}</div>;
+}
+
+export const Onboarding: Story = () => (
+  <OnboardingFrame>
+    <OnboardingScreen login={f.me.login} onJoin={() => {}} canCreate={false} onCreate={() => {}} />
+  </OnboardingFrame>
+);
+
+export const OnboardingInvalidCode: Story = () => (
+  <OnboardingFrame>
+    <OnboardingScreen
+      login={f.me.login}
+      onJoin={() => {}}
+      joinError="No season has that invite code. Check it with your maintainer"
+      canCreate
+      onCreate={() => {}}
+    />
+  </OnboardingFrame>
+);
+OnboardingInvalidCode.storyName = "Onboarding · invalid code";
+
+export const OnboardingSeasonEnded: Story = () => (
+  <OnboardingFrame>
+    <OnboardingScreen
+      login={f.me.login}
+      onJoin={() => {}}
+      joinError="Winter Season 2025 has ended, so it can't be joined any more"
+      canCreate={false}
+      onCreate={() => {}}
+      installHint
+    />
+  </OnboardingFrame>
+);
+OnboardingSeasonEnded.storyName = "Onboarding · ended season, after install";
+
+export const SeasonCreated: Story = () => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Frame tab="manage">
+      <div className="flex flex-col gap-3">
+        <PageHeader title="Manage Issues" subtitle="Configure and organize your seasonal challenges." />
+        <InviteCodeCard created code={f.managedSeason.inviteCode} seasonName={f.season.name} copied={copied} onCopy={() => setCopied(true)} onRegenerate={() => {}} />
+        <SeasonBanner name={f.season.name} daysLeft={f.season.lengthDays} unlockTime={f.season.unlockTime} />
+      </div>
+    </Frame>
+  );
+};
+SeasonCreated.storyName = "Season created · invite code";
+
+export const JoinAnother: Story = () => (
+  <Frame tab="me">
+    <Section title="Your leaderboards" aside="1 joined">
+      <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+        <p className="text-sm font-semibold text-fg">
+          {f.season.name} <span className="font-normal text-fg-muted">· {f.season.orgLogin}</span>
+        </p>
+        <JoinLeaderboardForm onJoin={() => {}} onCancel={() => {}} />
+      </div>
+    </Section>
   </Frame>
 );
+JoinAnother.storyName = "Me · join another leaderboard";
 
 export const Notifications: Story = () => {
   const [c1, c2] = f.today.today;
