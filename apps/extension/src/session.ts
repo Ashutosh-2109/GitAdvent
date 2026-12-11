@@ -15,6 +15,8 @@ export type Session = { token: string; member: Member };
 const sessionItem = storage.defineItem<Session | null>("local:session", { fallback: null });
 const selectedOrgItem = storage.defineItem<string | null>("local:selectedOrg", { fallback: null });
 const dataVersionItem = storage.defineItem<number>("session:dataVersion", { fallback: 0 });
+/** A Pro-mode tab to open next (e.g. the popup's "Create a leaderboard" → Manage). Consumed by the side panel. */
+const pendingTabItem = storage.defineItem<string | null>("session:pendingTab", { fallback: null });
 /** Notification keys the member has already seen (see hooks/notifications.ts). */
 const seenNotificationsItem = storage.defineItem<string[]>("local:seenNotifications", { fallback: [] });
 
@@ -29,6 +31,10 @@ export const watchSelectedOrg = (cb: (org: string | null) => void) => selectedOr
 export const getDataVersion = () => dataVersionItem.getValue();
 export const bumpDataVersion = async () => dataVersionItem.setValue((await dataVersionItem.getValue()) + 1);
 export const watchDataVersion = (cb: (v: number) => void) => dataVersionItem.watch(cb);
+
+export const getPendingTab = () => pendingTabItem.getValue();
+export const setPendingTab = (tab: string | null) => pendingTabItem.setValue(tab);
+export const watchPendingTab = (cb: (tab: string | null) => void) => pendingTabItem.watch(cb);
 
 export const getSeenNotifications = () => seenNotificationsItem.getValue();
 export const setSeenNotifications = (keys: string[]) => seenNotificationsItem.setValue(keys);

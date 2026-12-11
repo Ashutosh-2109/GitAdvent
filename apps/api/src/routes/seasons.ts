@@ -1,20 +1,26 @@
-/** Season reads: GET /seasons/:id/leaderboard?track=, GET /seasons/:id/calendar. */
+/**
+ * Seasons for members: POST /seasons/join (invite code), and the reads
+ * GET /seasons/:id/leaderboard?track= (members only) and GET /seasons/:id/calendar.
+ */
 import type { Context } from "hono";
 import { db } from "@gitadvent/core";
 import {
   CalendarResponse,
+  JoinSeasonRequest,
+  JoinSeasonResponse,
   LeaderboardResponse,
   LeaderboardTrack,
   addDays,
   computeStreak,
   isUnlocked,
+  isValidInviteCode,
   localDate,
   rankRows,
   unlockAtForDay,
   type Difficulty,
   type StarKind,
 } from "@gitadvent/shared";
-import { loadSeason, must, toMember } from "../data";
+import { PG_UNIQUE_VIOLATION, SEASON_SELECT, loadSeason, maybe, must, toMember, toSeason } from "../data";
 import { fail, type AuthEnv } from "../http";
 
 async function requireSeason(c: Context<AuthEnv>) {
@@ -23,16 +29,48 @@ async function requireSeason(c: Context<AuthEnv>) {
   return season;
 }
 
+const INVALID_CODE = "No season has that invite code. Check it with your maintainer";
+
+/** Joins the season with this invite code. Idempotent; drafts can be joined early, ended seasons can't. */
+export async function join(c: Context<AuthEnv>) {
+  const { memberId } = c.get("session");
+  const body = JoinSeasonRequest.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) fail("validation", body.error.issues[0]?.message ?? "Enter an invite code");
+  const code = body.data.code;
+  if (!isValidInviteCode(code)) fail("invalid_code", INVALID_CODE);
+
+  const row = maybe(await db().from("seasons").select(SEASON_SELECT).eq("invite_code", code).maybeSingle(), "load season by code");
+  if (!row) fail("invalid_code", INVALID_CODE);
+  const season = toSeason(row);
+  if (season.status === "ended") fail("season_ended", `${season.name} has ended, so it can't be joined any more`);
+
+  const existing = maybe(
+    await db().from("season_members").select("season_id").eq("season_id", season.id).eq("member_id", memberId).maybeSingle(),
+    "load membership",
+  );
+  let alreadyMember = !!existing;
+  if (!existing) {
+    const inserted = await db().from("season_members").insert({ season_id: season.id, member_id: memberId });
+    // A double-click races itself: the second insert hits the primary key, which still means "joined".
+    if (inserted.error?.code === PG_UNIQUE_VIOLATION) alreadyMember = true;
+    else if (inserted.error) throw new Error(`join season: ${inserted.error.message}`);
+  }
+  return c.json(JoinSeasonResponse.parse({ season, alreadyMember }));
+}
+
 export async function leaderboard(c: Context<AuthEnv>) {
   const track = LeaderboardTrack.safeParse(c.req.query("track") ?? "overall");
   if (!track.success) fail("validation", "Unknown leaderboard track");
   const season = await requireSeason(c);
   const now = new Date();
 
-  const rows = must(
-    await db().from("leaderboard").select("*").eq("season_id", season.id).eq("track", track.data),
-    "load leaderboard",
-  ).filter((r) => r.member_id);
+  // Only members rank (stars need a claim, which needs membership; this keeps it true if that ever changes).
+  const [boardRes, membersRes] = await Promise.all([
+    db().from("leaderboard").select("*").eq("season_id", season.id).eq("track", track.data),
+    db().from("season_members").select("member_id").eq("season_id", season.id),
+  ]);
+  const joined = new Set(must(membersRes, "load season members").map((m) => m.member_id));
+  const rows = must(boardRes, "load leaderboard").filter((r) => r.member_id && joined.has(r.member_id));
   const memberIds = rows.map((r) => r.member_id!);
 
   const members = memberIds.length

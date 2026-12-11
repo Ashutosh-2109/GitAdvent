@@ -84,8 +84,10 @@ function seed() {
         timezone: "Asia/Kolkata",
         status: "active",
         defaults: { claimMinutes: { easy: 180, medium: 360, hard: 720 }, maxClaimDays: 3, renewEveryHours: 24 },
+        invite_code: "XMASSTAR",
       },
     ],
+    season_members: [{ season_id: SEASON, member_id: OWNER, joined_at: "2026-12-07T00:00:00Z" }],
     members: [
       { id: OWNER, github_user_id: 219149185, login: "prayagxplorer", avatar_url: "" },
       { id: OTHER, github_user_id: 90000002, login: "someone-else", avatar_url: "" },
@@ -131,6 +133,7 @@ describe("maintainer routes", () => {
     ["POST", "/orgs/prayagxplorer/api-keys"],
     ["GET", "/orgs/prayagxplorer/seasons"],
     ["PATCH", `/seasons/${SEASON}`, { status: "ended" }],
+    ["POST", `/seasons/${SEASON}/invite-code`],
   ];
 
   it.each(routes)("%s %s needs a session (401)", async (method, path, body) => {
@@ -153,6 +156,7 @@ describe("maintainer routes", () => {
     const parsed = ScheduleResponse.parse(res.body);
     expect(parsed.challenges.map((c) => c.id).sort()).toEqual([OPEN, HIDDEN]);
     expect(parsed.season.id).toBe(SEASON);
+    expect(parsed.season.inviteCode).toBe("XMAS-STAR");
   });
 
   it("404s unknown seasons and challenges", async () => {
@@ -175,7 +179,7 @@ describe("maintainer routes", () => {
     expect(await call(OWNER, "DELETE", `/challenges/${OPEN}`)).toEqual({ status: 204, body: null });
   });
 
-  it("POST seasons creates through scheduling.createSeason and returns a Season", async () => {
+  it("POST seasons creates through scheduling.createSeason (creator joins) and returns the season with its code", async () => {
     const res = await call(OWNER, "POST", "/orgs/PrayagXplorer/seasons", {
       name: "Spring",
       startsOn: "2027-01-01",
@@ -185,12 +189,14 @@ describe("maintainer routes", () => {
     });
     expect(res.status).toBe(201);
     expect(res.body.id).toBe(SEASON);
+    expect(res.body.inviteCode).toBe("XMAS-STAR");
     expect(gh.createSeason).toHaveBeenCalledWith(
       { id: ORG, login: "prayagxplorer", githubOrgId: 219149185, installationId: 191264748 },
       expect.objectContaining({ name: "Spring", starts_on: "2027-01-01", length_days: 7, unlock_time: "18:00", status: undefined }),
+      { createdByMemberId: OWNER },
     );
     await call(OWNER, "POST", "/orgs/prayagxplorer/seasons", { name: "Now", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata", status: "active" });
-    expect(gh.createSeason).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ status: "active" }));
+    expect(gh.createSeason).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ status: "active" }), { createdByMemberId: OWNER });
     expect((await call(OWNER, "POST", "/orgs/prayagxplorer/seasons", { name: "x", lengthDays: 3 })).status).toBe(400);
   });
 
@@ -201,12 +207,12 @@ describe("maintainer routes", () => {
   });
 
   it("GET seasons lists the org's seasons, drafts included", async () => {
-    fake.rows("seasons").push({ ...fake.rows("seasons")[0]!, id: DRAFT, name: "Spring", starts_on: "2027-01-01", status: "draft" });
+    fake.rows("seasons").push({ ...fake.rows("seasons")[0]!, id: DRAFT, name: "Spring", starts_on: "2027-01-01", status: "draft", invite_code: "SPRNG234" });
     const res = await call(OWNER, "GET", "/orgs/prayagxplorer/seasons");
     expect(res.status).toBe(200);
-    expect(res.body.seasons.map((x: { id: string; status: string }) => [x.id, x.status])).toEqual([
-      [SEASON, "active"],
-      [DRAFT, "draft"],
+    expect(res.body.seasons.map((x: { id: string; status: string; inviteCode: string }) => [x.id, x.status, x.inviteCode])).toEqual([
+      [SEASON, "active", "XMAS-STAR"],
+      [DRAFT, "draft", "SPRN-G234"],
     ]);
   });
 
@@ -236,9 +242,13 @@ describe("org_roles refresh", () => {
     expect(roleOf(OWNER)).toBe("maintainer");
     expect(gh.membership).not.toHaveBeenCalled();
 
+    expect(owner.body.joinedSeasons.map((x: { id: string }) => x.id)).toEqual([SEASON]);
+
+    // Not joined and not a maintainer: no orgs at all (the extension shows onboarding).
     const other = await call(OTHER, "GET", "/me");
     expect(other.body.maintainerOf).toEqual([]);
-    expect(other.body.orgs).toEqual(["prayagxplorer"]);
+    expect(other.body.orgs).toEqual([]);
+    expect(other.body.joinedSeasons).toEqual([]);
     expect(roleOf(OTHER)).toBe("member");
   });
 

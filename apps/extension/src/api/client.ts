@@ -10,11 +10,13 @@ import {
   CalendarResponse,
   ChallengeView,
   ClaimResponse,
+  InviteCodeResponse,
+  JoinSeasonResponse,
   LeaderboardResponse,
+  ManagedSeason,
   MeResponse,
   RepoChallengesResponse,
   ScheduleResponse,
-  Season,
   SeasonsResponse,
   TodayResponse,
 } from "@gitadvent/shared";
@@ -64,14 +66,16 @@ export const httpApi: GitAdventApi = {
   release: (claimId) => request(ClaimResponse, "POST", `/claims/${enc(claimId)}/release`),
   leaderboard: (seasonId, track) => request(LeaderboardResponse, "GET", `/seasons/${enc(seasonId)}/leaderboard?track=${track}`),
   calendar: (seasonId) => request(CalendarResponse, "GET", `/seasons/${enc(seasonId)}/calendar`),
+  joinSeason: (body) => request(JoinSeasonResponse, "POST", "/seasons/join", body),
   schedule: (seasonId) => request(ScheduleResponse, "GET", `/seasons/${enc(seasonId)}/schedule`),
   patchChallenge: (id, patch) => request(ChallengeView, "PATCH", `/challenges/${enc(id)}`, patch),
   deleteChallenge: async (id) => {
     await request(null, "DELETE", `/challenges/${enc(id)}`);
   },
   seasons: (org) => request(SeasonsResponse, "GET", `/orgs/${enc(org)}/seasons`),
-  createSeason: (org, body) => request(Season, "POST", `/orgs/${enc(org)}/seasons`, body),
-  patchSeason: (id, patch) => request(Season, "PATCH", `/seasons/${enc(id)}`, patch),
+  createSeason: (org, body) => request(ManagedSeason, "POST", `/orgs/${enc(org)}/seasons`, body),
+  patchSeason: (id, patch) => request(ManagedSeason, "PATCH", `/seasons/${enc(id)}`, patch),
+  rotateInviteCode: (seasonId) => request(InviteCodeResponse, "POST", `/seasons/${enc(seasonId)}/invite-code`),
   createApiKey: (org) => request(ApiKeyCreated, "POST", `/orgs/${enc(org)}/api-keys`),
 };
 

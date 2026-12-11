@@ -6,7 +6,9 @@
 import { db, scheduling } from "@gitadvent/core";
 import {
   ChallengeView,
+  ManagedSeason,
   Season,
+  formatInviteCode,
   SeasonDefaults,
   isClaimLive,
   type ChallengeStatus,
@@ -64,6 +66,7 @@ export type SeasonRow = {
   timezone: string;
   status: SeasonStatus;
   defaults: unknown;
+  invite_code: string;
   orgs: { login: string };
 };
 
@@ -80,6 +83,26 @@ export function toSeason(row: SeasonRow): Season {
     status: row.status,
     defaults: SeasonDefaults.parse(row.defaults),
   });
+}
+
+/** Maintainers only: the season plus its invite code. */
+export function toManagedSeason(row: SeasonRow): ManagedSeason {
+  return ManagedSeason.parse({ ...toSeason(row), inviteCode: formatInviteCode(row.invite_code) });
+}
+
+export async function loadManagedSeason(seasonId: string): Promise<ManagedSeason | null> {
+  if (!isUuid(seasonId)) return null;
+  const row = maybe(await db().from("seasons").select(SEASON_SELECT).eq("id", seasonId).maybeSingle(), "load season");
+  return row ? toManagedSeason(row) : null;
+}
+
+/** Joined with the season's invite code (season_members). Only members claim and rank. */
+export async function isSeasonMember(seasonId: string, memberId: string): Promise<boolean> {
+  const row = maybe(
+    await db().from("season_members").select("season_id").eq("season_id", seasonId).eq("member_id", memberId).maybeSingle(),
+    "load season membership",
+  );
+  return !!row;
 }
 
 export async function loadSeason(seasonId: string | undefined): Promise<Season | null> {

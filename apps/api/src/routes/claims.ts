@@ -18,7 +18,7 @@ import {
   renewedExpiry,
   type ClaimBlock,
 } from "@gitadvent/shared";
-import { LIVE_CLAIM_STATUSES, PG_UNIQUE_VIOLATION, SEASON_SELECT, isUuid, loadChallengeView, maybe, must, toSeason } from "../data";
+import { LIVE_CLAIM_STATUSES, PG_UNIQUE_VIOLATION, SEASON_SELECT, isSeasonMember, isUuid, loadChallengeView, maybe, must, toSeason } from "../data";
 import { fail, type AuthEnv } from "../http";
 
 const BLOCK_MESSAGE: Record<ClaimBlock, string> = {
@@ -104,6 +104,9 @@ export async function claim(c: Context<AuthEnv>) {
   if (!row) fail("not_found", "Challenge not found");
   const season = toSeason(row.seasons);
   if (season.status !== "active") fail("not_claimable", "This season isn't running");
+  if (!(await isSeasonMember(season.id, memberId))) {
+    fail("not_a_member", "Join this season's leaderboard with its invite code before claiming");
+  }
   const fullName = row.repos.full_name;
 
   const challengeClaims = must(

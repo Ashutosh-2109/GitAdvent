@@ -195,6 +195,7 @@ Don't make the demo depend on watching a claim **expire**. `/cron/sweep` runs ev
 
 State checked read-only on **10 Dec** (gh, the `gitadvent` MCP tools, select-only queries, `GET /app`):
 
+1. **Only if `feat/invite-codes` is merged and its migration applied before the demo:** the claimer must join the season first, or the claim fails with `not_a_member`. Get the code from `pnpm seed:demo` (it prints it) or prayagxplorer's Manage tab, then in Ashutosh-2109's extension enter it on the **Pick your leaderboard** screen. prayagxplorer and the ghosts are already members.
 1. **Claimer signs in.** ⚠️ Ashutosh-2109 has **no stored GitHub token**, so a claim fails with "sign-in expired". Install the extension in a Chrome profile for Ashutosh-2109 and sign in, following [docs/testing-live.md](testing-live.md). Do the same for prayagxplorer in a second profile, and check that the **Manage** tab appears for prayagxplorer.
 2. **Claimer's fork and branch.** Ashutosh-2109 has no fork of VIT.alumni yet. Fork it, create branch `fix-readme-typos` with a real one-line README fix, and push it. **Don't open the PR.** If Ashutosh-2109 opens the PR before claiming, there's no star (until the PR is edited).
 3. **MCP agent ready.** The `gitadvent` server is registered in Claude Code on the presenter's laptop and answers (two unrevoked keys exist for the org). On the demo laptop: `claude mcp list` shows `gitadvent` connected (docs/mcp-setup.md §1–2). Start Claude Code with `claude --allowedTools "mcp__gitadvent__*" "Bash(date:*)"` so there are no permission prompts on stage.

@@ -19,6 +19,9 @@ const STATUS: Record<ErrorCode, 400 | 401 | 403 | 404 | 409 | 502> = {
   not_claimable: 409,
   not_renewable: 409,
   github_error: 502,
+  invalid_code: 404,
+  season_ended: 409,
+  not_a_member: 403,
 };
 
 export function fail(code: ErrorCode, message: string): never {

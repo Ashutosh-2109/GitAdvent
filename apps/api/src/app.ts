@@ -10,9 +10,9 @@ import { requireSession, type AuthEnv } from "./http";
 import { exchange } from "./routes/auth";
 import { claim, release, renew } from "./routes/claims";
 import { sweep } from "./routes/cron";
-import { createApiKey, createSeason, deleteChallenge, listSeasons, patchChallenge, patchSeason, schedule } from "./routes/manage";
+import { createApiKey, createSeason, deleteChallenge, listSeasons, patchChallenge, patchSeason, rotateInviteCode, schedule } from "./routes/manage";
 import { me, repoChallenges, today } from "./routes/reads";
-import { calendar, leaderboard } from "./routes/seasons";
+import { calendar, join, leaderboard } from "./routes/seasons";
 import { githubWebhook } from "./routes/webhooks";
 
 export const app = new Hono();
@@ -48,6 +48,7 @@ member.get("/repos/:owner/:repo/challenges", repoChallenges);
 member.post("/challenges/:id/claim", claim);
 member.post("/claims/:id/renew", renew);
 member.post("/claims/:id/release", release);
+member.post("/seasons/join", join);
 member.get("/seasons/:id/leaderboard", leaderboard);
 member.get("/seasons/:id/calendar", calendar);
 
@@ -58,6 +59,7 @@ member.delete("/challenges/:id", deleteChallenge);
 member.get("/orgs/:org/seasons", listSeasons);
 member.post("/orgs/:org/seasons", createSeason);
 member.patch("/seasons/:id", patchSeason);
+member.post("/seasons/:id/invite-code", rotateInviteCode);
 member.post("/orgs/:org/api-keys", createApiKey);
 
 // ---------- GitHub webhooks ----------

@@ -22,6 +22,7 @@ import { App } from "@octokit/app";
 import {
   addDays,
   claimWindow,
+  formatInviteCode,
   formatDeadline,
   localDate,
   SeasonDefaults,
@@ -256,11 +257,24 @@ const existingSeason = check(
 );
 const season = must(
   existingSeason
-    ? await db().from("seasons").update(seasonFields).eq("id", existingSeason.id).select("id, defaults").single()
-    : await db().from("seasons").insert(seasonFields).select("id, defaults").single(),
+    ? await db().from("seasons").update(seasonFields).eq("id", existingSeason.id).select("id, defaults, invite_code").single()
+    : await db().from("seasons").insert(seasonFields).select("id, defaults, invite_code").single(),
   "upsert season",
 );
 const defaults = SeasonDefaults.parse(season.defaults);
+const ownerMemberId = memberIdByGithubId.get(Number(ownerUser.id))!;
+
+// Season membership (invite codes): the owner and the ghosts, who hold the seeded claims and stars.
+// The claimer is left out on purpose: they join on stage with the invite code printed below.
+check(
+  await db()
+    .from("season_members")
+    .upsert(
+      [ownerMemberId, ...ghostIds].map((member_id) => ({ season_id: season.id, member_id })),
+      { onConflict: "season_id,member_id", ignoreDuplicates: true },
+    ),
+  "upsert season members",
+);
 const clock = {
   startsOn,
   lengthDays: SEASON.lengthDays,
@@ -613,7 +627,8 @@ const rows = [...placed]
 const cols = ["day", "slot", "type", "difficulty", "issue", "unlock", "claimedBy"] as const;
 const width = Object.fromEntries(cols.map((c) => [c, Math.max(c.length, ...rows.map((r) => r[c].length))]));
 const line = (r: Record<(typeof cols)[number], string>) => cols.map((c) => r[c].padEnd(width[c]!)).join(" | ");
-console.log(`\n${SEASON.name}: ${ownerUser.login}, starts ${startsOn}, today is day ${D} of ${SEASON.lengthDays}\n`);
+console.log(`\n${SEASON.name}: ${ownerUser.login}, starts ${startsOn}, today is day ${D} of ${SEASON.lengthDays}`);
+console.log(`Invite code: ${formatInviteCode(season.invite_code)} (members join with it before they can claim)\n`);
 console.log(line(Object.fromEntries(cols.map((c) => [c, c])) as Record<(typeof cols)[number], string>));
 console.log(cols.map((c) => "-".repeat(width[c]!)).join("-|-"));
 for (const r of rows) console.log(line(r));

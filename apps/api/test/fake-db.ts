@@ -16,6 +16,13 @@ const UNIQUE: Record<string, string[][]> = {
   stars: [["member_id", "challenge_id", "kind"]],
   pull_requests: [["repo_id", "number"]],
   webhook_deliveries: [["delivery_id"]],
+  seasons: [["invite_code"]],
+  season_members: [["season_id", "member_id"]],
+};
+
+/** Column defaults the API relies on reading back (nullable columns Postgres fills with null). */
+const DEFAULTS: Record<string, Row> = {
+  claims: { pr_number: null, comment_id: null, custom_comment: null, max_expires_at: null },
 };
 
 export class FakeDb {
@@ -59,6 +66,7 @@ class Query implements PromiseLike<Result> {
   private returning = false;
   private payload: Row | Row[] = {};
   private onConflict: string[] = [];
+  private ignoreDuplicates = false;
   private mode: "many" | "single" | "maybe" = "many";
 
   constructor(
@@ -81,10 +89,11 @@ class Query implements PromiseLike<Result> {
     this.payload = v;
     return this;
   }
-  upsert(v: Row | Row[], opts: { onConflict: string }) {
+  upsert(v: Row | Row[], opts: { onConflict: string; ignoreDuplicates?: boolean }) {
     this.op = "upsert";
     this.payload = v;
     this.onConflict = opts.onConflict.split(",");
+    this.ignoreDuplicates = !!opts.ignoreDuplicates;
     return this;
   }
   delete() {
@@ -92,12 +101,29 @@ class Query implements PromiseLike<Result> {
     return this;
   }
   eq(col: string, v: unknown) {
-    this.filters.push((r) => r[col] === v);
+    this.filters.push((r) => this.value(r, col) === v);
+    return this;
+  }
+  neq(col: string, v: unknown) {
+    this.filters.push((r) => this.value(r, col) !== v);
     return this;
   }
   in(col: string, vs: readonly unknown[]) {
-    this.filters.push((r) => vs.includes(r[col]));
+    this.filters.push((r) => vs.includes(this.value(r, col)));
     return this;
+  }
+  /** Row limits aren't modelled (callers here use them with single rows). */
+  limit(_n: number) {
+    return this;
+  }
+
+  /** `col`, or `embed.col` on an embedded table (e.g. eq("seasons.status", "active")). */
+  private value(r: Row, col: string): unknown {
+    const dot = col.indexOf(".");
+    if (dot < 0) return r[col];
+    const name = col.slice(0, dot);
+    const related = this.fake.rows(name).find((x) => x.id === r[`${name.replace(/s$/, "")}_id`]);
+    return related?.[col.slice(dot + 1)];
   }
   /** Only the escaped-literal patterns likeExact() builds: a case-insensitive equals. */
   ilike(col: string, pattern: string) {
@@ -137,10 +163,24 @@ class Query implements PromiseLike<Result> {
     return this.filters.every((f) => f(r));
   }
 
+  /** Like Postgres, NULLs never collide. */
   private conflict(row: Row, keys: string[][], except?: Row): Row | undefined {
-    return this.fake
-      .rows(this.table)
-      .find((r) => r !== except && keys.some((k) => k.every((c) => r[c] === row[c])));
+    return this.fake.rows(this.table).find((r) => r !== except && this.clashingKey(r, row, keys));
+  }
+
+  private clashingKey(a: Row, b: Row, keys: string[][]): string[] | undefined {
+    return keys.find((k) => k.every((c) => b[c] !== null && b[c] !== undefined && a[c] === b[c]));
+  }
+
+  /** A unique-violation error naming the constraint, as Postgres does ("seasons_invite_code_key"). */
+  private uniqueViolation(row: Row, except?: Row): Result {
+    const keys = UNIQUE[this.table] ?? [];
+    const clash = this.fake.rows(this.table).find((r) => r !== except && this.clashingKey(r, row, keys));
+    const key = clash ? this.clashingKey(clash, row, keys)! : [];
+    return {
+      data: null,
+      error: { code: "23505", message: `duplicate key value violates unique constraint "${this.table}_${key.join("_")}_key"` },
+    };
   }
 
   private run(): Result {
@@ -157,10 +197,8 @@ class Query implements PromiseLike<Result> {
       case "insert": {
         touched = [];
         for (const v of [this.payload].flat()) {
-          const row = { id: randomUUID(), ...v };
-          if (this.conflict(row, UNIQUE[this.table] ?? [])) {
-            return { data: null, error: { code: "23505", message: `duplicate key value violates unique constraint on ${this.table}` } };
-          }
+          const row = { id: randomUUID(), ...DEFAULTS[this.table], ...v };
+          if (this.conflict(row, UNIQUE[this.table] ?? [])) return this.uniqueViolation(row);
           rows.push(row);
           touched.push(row);
         }
@@ -170,6 +208,7 @@ class Query implements PromiseLike<Result> {
         touched = [];
         for (const v of [this.payload].flat()) {
           const existing = this.conflict(v, [this.onConflict]);
+          if (existing && this.ignoreDuplicates) continue;
           if (existing) Object.assign(existing, v);
           else rows.push({ id: randomUUID(), ...v });
           touched.push(existing ?? rows.at(-1)!);
@@ -178,6 +217,10 @@ class Query implements PromiseLike<Result> {
       }
       case "update":
         touched = rows.filter((r) => this.matches(r));
+        for (const r of touched) {
+          const next = { ...r, ...(this.payload as Row) };
+          if (this.conflict(next, UNIQUE[this.table] ?? [], r)) return this.uniqueViolation(next, r);
+        }
         for (const r of touched) Object.assign(r, this.payload);
         break;
       case "delete":
