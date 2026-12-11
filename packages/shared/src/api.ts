@@ -233,8 +233,26 @@ export const SeasonCreate = Season.pick({
   lengthDays: true,
   unlockTime: true,
   timezone: true,
-}).extend({ defaults: SeasonDefaults.optional() });
+}).extend({
+  defaults: SeasonDefaults.optional(),
+  /** Omitted = "draft". The Manage tab starts seasons as "active"; an org has at most one active season. */
+  status: z.enum(["draft", "active"]).optional(),
+});
 export type SeasonCreate = z.infer<typeof SeasonCreate>;
+
+/** PATCH /seasons/:id. Dates and length are fixed once created (challenges' unlock_at derive from them). */
+export const SeasonPatch = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    /** Allowed moves: canChangeSeasonStatus() in rules/season.ts. */
+    status: SeasonStatus.optional(),
+  })
+  .refine((p) => p.name !== undefined || p.status !== undefined, { message: "Nothing to change" });
+export type SeasonPatch = z.infer<typeof SeasonPatch>;
+
+/** GET /orgs/:org/seasons (maintainers): every season, newest start first, drafts included. */
+export const SeasonsResponse = z.object({ seasons: z.array(Season) });
+export type SeasonsResponse = z.infer<typeof SeasonsResponse>;
 
 export const ApiKeyCreated = z.object({ id: z.string(), prefix: z.string(), key: z.string() });
 export type ApiKeyCreated = z.infer<typeof ApiKeyCreated>;

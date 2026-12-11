@@ -14,6 +14,8 @@ import type {
   ScheduleResponse,
   Season,
   SeasonCreate,
+  SeasonPatch,
+  SeasonsResponse,
   TodayResponse,
 } from "@gitadvent/shared";
 
@@ -41,6 +43,8 @@ export interface GitAdventApi {
   schedule(seasonId: string): Promise<ScheduleResponse>;
   patchChallenge(id: string, patch: ChallengePatch): Promise<ChallengeView>;
   deleteChallenge(id: string): Promise<void>;
+  seasons(org: string): Promise<SeasonsResponse>;
   createSeason(org: string, body: SeasonCreate): Promise<Season>;
+  patchSeason(id: string, patch: SeasonPatch): Promise<Season>;
   createApiKey(org: string): Promise<ApiKeyCreated>;
 }

@@ -1,14 +1,34 @@
 /**
- * Maintainer routes (the Manage tab): GET /seasons/:id/schedule,
- * PATCH|DELETE /challenges/:id, POST /orgs/:org/seasons, POST /orgs/:org/api-keys.
+ * Maintainer routes (the Manage tab): GET /seasons/:id/schedule, PATCH /seasons/:id,
+ * PATCH|DELETE /challenges/:id, GET|POST /orgs/:org/seasons, POST /orgs/:org/api-keys.
  * Every handler checks org_roles first (403). Writes go through the same
  * core scheduling functions the MCP agent uses.
  */
 import type { Context } from "hono";
 import { createOrgApiKey, db, scheduling } from "@gitadvent/core";
-import { ApiKeyCreated, ChallengePatch, ChallengeView, ScheduleResponse, SeasonCreate, type ErrorCode } from "@gitadvent/shared";
+import {
+  ApiKeyCreated,
+  ChallengePatch,
+  ChallengeView,
+  ScheduleResponse,
+  SeasonCreate,
+  SeasonPatch,
+  SeasonsResponse,
+  type ErrorCode,
+} from "@gitadvent/shared";
 import type { z } from "zod";
-import { CHALLENGE_SELECT, challengeViews, isUuid, likeExact, loadChallengeView, loadSeason, maybe, must } from "../data";
+import {
+  CHALLENGE_SELECT,
+  SEASON_SELECT,
+  challengeViews,
+  isUuid,
+  likeExact,
+  loadChallengeView,
+  loadSeason,
+  maybe,
+  must,
+  toSeason,
+} from "../data";
 import { fail, type AuthEnv } from "../http";
 import { ORG_SELECT, requireMaintainer, type OrgRow } from "../roles";
 
@@ -87,7 +107,33 @@ export async function deleteChallenge(c: Context<AuthEnv>) {
   return c.body(null, 204);
 }
 
-/** Creates a draft season (same validation and overlap checks as the MCP create_season tool). */
+/** Every season of the org, drafts included, so the Manage tab can start one. */
+export async function listSeasons(c: Context<AuthEnv>) {
+  const org = await orgByLogin(c.req.param("org")!);
+  await requireMaintainer(c.get("session").memberId, org);
+  const rows = must(
+    await db().from("seasons").select(SEASON_SELECT).eq("org_id", org.id).order("starts_on", { ascending: false }),
+    "load seasons",
+  );
+  return c.json(SeasonsResponse.parse({ seasons: rows.map(toSeason) }));
+}
+
+/** Renames a season or changes its status (draft → active → ended). */
+export async function patchSeason(c: Context<AuthEnv>) {
+  const id = c.req.param("id");
+  if (!isUuid(id)) fail("not_found", "Season not found");
+  const row = maybe(await db().from("seasons").select("org_id").eq("id", id).maybeSingle(), "load season");
+  if (!row) fail("not_found", "Season not found");
+  await requireMaintainer(c.get("session").memberId, await orgById(row.org_id));
+  const patch = await parseBody(c, SeasonPatch);
+
+  await scheduled(() => scheduling.updateSeason(row.org_id, id, patch));
+  const season = await loadSeason(id);
+  if (!season) throw new Error(`updated season ${id} not found`);
+  return c.json(season);
+}
+
+/** Creates a season, draft unless the body says "active" (same validation and overlap checks as the MCP create_season tool). */
 export async function createSeason(c: Context<AuthEnv>) {
   const org = await orgByLogin(c.req.param("org")!);
   await requireMaintainer(c.get("session").memberId, org);
@@ -103,6 +149,7 @@ export async function createSeason(c: Context<AuthEnv>) {
         unlock_time: body.unlockTime,
         timezone: body.timezone,
         defaults: body.defaults,
+        status: body.status,
       },
     ),
   );

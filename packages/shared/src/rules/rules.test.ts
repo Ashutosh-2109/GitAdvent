@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SEASON_DEFAULTS, COMMENT_MARKER, starColorKey } from "../constants";
-import { ChallengePatch, ScheduleItem } from "../api";
+import { ChallengePatch, ScheduleItem, SeasonCreate, SeasonPatch } from "../api";
 import { makeFixtures } from "../fixtures";
 import { canRenew, claimBlockReason, claimWindow, isClaimLive, renewedExpiry } from "./claims";
 import { parseClosingRefs } from "./closing-refs";
 import { buildClaimComment } from "./comment";
 import { highlightState } from "./highlight";
 import { rankRows } from "./leaderboard";
+import { canChangeSeasonStatus } from "./season";
 import { evaluatePrLinked, evaluatePrMerged } from "./stars";
 import { computeStreak } from "./streak";
 import { HOUR, localDate, zonedTimeToUtc } from "./time";
@@ -142,6 +143,25 @@ describe("schedule validation", () => {
     expect(ScheduleItem.safeParse({ repo: "vit/app", issueNumber: 1, type: "daily", difficulty: "easy", dayNumber: 2 }).success).toBe(true);
     expect(ScheduleItem.safeParse({ repo: "vit/app", issueNumber: 1, type: "season", dayNumber: 2 }).success).toBe(false);
     expect(ChallengePatch.safeParse({ autoMerge: true }).success).toBe(true);
+  });
+});
+
+describe("season lifecycle", () => {
+  it("drafts go live or are dropped, live seasons only end, ended is final", () => {
+    expect(canChangeSeasonStatus("draft", "active")).toBe(true);
+    expect(canChangeSeasonStatus("draft", "ended")).toBe(true);
+    expect(canChangeSeasonStatus("active", "ended")).toBe(true);
+    expect(canChangeSeasonStatus("active", "active")).toBe(true);
+    expect(canChangeSeasonStatus("active", "draft")).toBe(false);
+    expect(canChangeSeasonStatus("ended", "active")).toBe(false);
+  });
+  it("validates season create and patch bodies", () => {
+    const base = { name: "S", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata" };
+    expect(SeasonCreate.safeParse({ ...base, status: "active" }).success).toBe(true);
+    expect(SeasonCreate.safeParse({ ...base, status: "ended" }).success).toBe(false);
+    expect(SeasonPatch.safeParse({ status: "active" }).success).toBe(true);
+    expect(SeasonPatch.safeParse({ name: "  " }).success).toBe(false);
+    expect(SeasonPatch.safeParse({}).success).toBe(false);
   });
 });
 

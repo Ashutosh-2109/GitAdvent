@@ -96,7 +96,7 @@ All bodies are zod schemas exported from `packages/shared/src/api.ts`, and the e
 - `GET /repos/:owner/:repo/challenges` returns a compact map for the content script.
 - `POST /challenges/:id/claim {comment?}`, `POST /claims/:id/renew`, `POST /claims/:id/release`.
 - `GET /seasons/:id/leaderboard?track=`, `GET /seasons/:id/calendar`.
-- Maintainer-only (checked through `org_roles`): `GET /seasons/:id/schedule` (includes hidden challenges), `PATCH /challenges/:id` (day, unlock_at, difficulty, type, duration, auto_merge), `DELETE /challenges/:id`, `POST/PATCH /seasons`, `POST /orgs/:org/api-keys` (an MCP key, shown once).
+- Maintainer-only (checked through `org_roles`): `GET /seasons/:id/schedule` (includes hidden challenges), `PATCH /challenges/:id` (day, unlock_at, difficulty, type, duration, auto_merge), `DELETE /challenges/:id`, `GET/POST /orgs/:org/seasons`, `PATCH /seasons/:id` (name, status draft → active → ended), `POST /orgs/:org/api-keys` (an MCP key, shown once).
 - `POST /webhooks/github` verifies the signature, dedupes by delivery ID, and handles `pull_request` (opened/edited/reopened/closed), `issues.closed` (marks the challenge closed), and `installation*` (upserts orgs and repos).
 - `POST /cron/sweep` (needs `CRON_SECRET`) expires stale claims and edits their comments.
 

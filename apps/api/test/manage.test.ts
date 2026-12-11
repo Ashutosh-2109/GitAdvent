@@ -17,6 +17,7 @@ const gh = vi.hoisted(() => ({
   updateChallenge: null as unknown as Mock<AnyFn>,
   unscheduleChallenge: null as unknown as Mock<AnyFn>,
   createSeason: null as unknown as Mock<AnyFn>,
+  updateSeason: null as unknown as Mock<AnyFn>,
   createOrgApiKey: null as unknown as Mock<AnyFn>,
 }));
 
@@ -32,6 +33,7 @@ vi.mock("@gitadvent/core", async (importOriginal) => {
       updateChallenge: (...a: unknown[]) => gh.updateChallenge(...a),
       unscheduleChallenge: (...a: unknown[]) => gh.unscheduleChallenge(...a),
       createSeason: (...a: unknown[]) => gh.createSeason(...a),
+      updateSeason: (...a: unknown[]) => gh.updateSeason(...a),
     },
   };
 });
@@ -48,6 +50,7 @@ const OWNER = "00000000-0000-4000-8000-000000000001";
 const OTHER = "00000000-0000-4000-8000-000000000002";
 const OPEN = "00000000-0000-4000-8000-000000000003";
 const HIDDEN = "00000000-0000-4000-8000-000000000004";
+const DRAFT = "00000000-0000-4000-8000-00000000000d";
 
 const challenge = (id: string, issue: number, day: number, unlockAt: string) => ({
   id,
@@ -115,6 +118,7 @@ beforeEach(() => {
   gh.updateChallenge = vi.fn(async () => {});
   gh.unscheduleChallenge = vi.fn(async () => {});
   gh.createSeason = vi.fn(async () => ({ season_id: SEASON }));
+  gh.updateSeason = vi.fn(async () => {});
   gh.createOrgApiKey = vi.fn(async () => ({ id: "key-1", prefix: "ga_live_abcdef12", key: "ga_live_secret", orgId: ORG, orgLogin: "prayagxplorer" }));
 });
 
@@ -125,6 +129,8 @@ describe("maintainer routes", () => {
     ["DELETE", `/challenges/${OPEN}`],
     ["POST", "/orgs/prayagxplorer/seasons", { name: "S", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata" }],
     ["POST", "/orgs/prayagxplorer/api-keys"],
+    ["GET", "/orgs/prayagxplorer/seasons"],
+    ["PATCH", `/seasons/${SEASON}`, { status: "ended" }],
   ];
 
   it.each(routes)("%s %s needs a session (401)", async (method, path, body) => {
@@ -137,6 +143,7 @@ describe("maintainer routes", () => {
     expect(gh.updateChallenge).not.toHaveBeenCalled();
     expect(gh.unscheduleChallenge).not.toHaveBeenCalled();
     expect(gh.createSeason).not.toHaveBeenCalled();
+    expect(gh.updateSeason).not.toHaveBeenCalled();
     expect(gh.createOrgApiKey).not.toHaveBeenCalled();
   });
 
@@ -180,8 +187,10 @@ describe("maintainer routes", () => {
     expect(res.body.id).toBe(SEASON);
     expect(gh.createSeason).toHaveBeenCalledWith(
       { id: ORG, login: "prayagxplorer", githubOrgId: 219149185, installationId: 191264748 },
-      expect.objectContaining({ name: "Spring", starts_on: "2027-01-01", length_days: 7, unlock_time: "18:00" }),
+      expect.objectContaining({ name: "Spring", starts_on: "2027-01-01", length_days: 7, unlock_time: "18:00", status: undefined }),
     );
+    await call(OWNER, "POST", "/orgs/prayagxplorer/seasons", { name: "Now", startsOn: "2027-01-01", lengthDays: 7, unlockTime: "18:00", timezone: "Asia/Kolkata", status: "active" });
+    expect(gh.createSeason).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ status: "active" }));
     expect((await call(OWNER, "POST", "/orgs/prayagxplorer/seasons", { name: "x", lengthDays: 3 })).status).toBe(400);
   });
 
@@ -191,8 +200,31 @@ describe("maintainer routes", () => {
     expect(gh.createOrgApiKey).toHaveBeenCalledWith({ orgLogin: "prayagxplorer", createdByMemberId: OWNER });
   });
 
-  it("PATCH /seasons/:id is still not implemented (no SeasonPatch in the contract)", async () => {
-    expect((await call(OWNER, "PATCH", `/seasons/${SEASON}`, {})).status).toBe(501);
+  it("GET seasons lists the org's seasons, drafts included", async () => {
+    fake.rows("seasons").push({ ...fake.rows("seasons")[0]!, id: DRAFT, name: "Spring", starts_on: "2027-01-01", status: "draft" });
+    const res = await call(OWNER, "GET", "/orgs/prayagxplorer/seasons");
+    expect(res.status).toBe(200);
+    expect(res.body.seasons.map((x: { id: string; status: string }) => [x.id, x.status])).toEqual([
+      [SEASON, "active"],
+      [DRAFT, "draft"],
+    ]);
+  });
+
+  it("PATCH /seasons/:id validates against SeasonPatch, then calls scheduling.updateSeason", async () => {
+    expect((await call(OWNER, "PATCH", `/seasons/${SEASON}`, {})).status).toBe(400);
+    expect((await call(OWNER, "PATCH", `/seasons/${SEASON}`, { status: "paused" })).status).toBe(400);
+    expect((await call(OWNER, "PATCH", "/seasons/not-a-uuid", { status: "ended" })).status).toBe(404);
+
+    const res = await call(OWNER, "PATCH", `/seasons/${SEASON}`, { name: "Renamed" });
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(SEASON);
+    expect(gh.updateSeason).toHaveBeenCalledWith(ORG, SEASON, { name: "Renamed" });
+
+    gh.updateSeason.mockRejectedValueOnce(new scheduling.SchedulingError("CONFLICT", '"Winter" is already active'));
+    expect(await call(OWNER, "PATCH", `/seasons/${SEASON}`, { status: "active" })).toEqual({
+      status: 400,
+      body: { code: "validation", message: '"Winter" is already active' },
+    });
   });
 });
 

@@ -25,6 +25,7 @@ import {
 import { api } from "../api/client";
 import { openIssue, useApp } from "../hooks/app";
 import { useAction, useData } from "../hooks/data";
+import { openInstallPage } from "../install";
 import { ChallengeList } from "./ChallengeList";
 
 export function Loading() {
@@ -210,6 +211,16 @@ export function MeView() {
             </select>
           </Section>
         )}
+        <Section title="Your project">
+          <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+            <p className="text-xs text-fg-muted">
+              Run a season on your own repos: install the GitAdvent GitHub App on your account or org and pick the repos. Owners and org admins then get a Manage tab here.
+            </p>
+            <Button variant="secondary" className="self-start" onClick={openInstallPage}>
+              Add your project
+            </Button>
+          </div>
+        </Section>
       </div>
       <div className="flex flex-col gap-3.5">
         <div className="h-px bg-border" />
@@ -235,6 +246,10 @@ export function ManageView() {
   const today = useActiveSeason();
   const season = today.data?.season;
   const schedule = useData(() => api.schedule(season!.id), [season?.id], !!season, `schedule:${season?.id}`);
+  // No active season: drafts (from the agent's create_season, say) can be started from here.
+  const noSeason = !!org && today.data?.season === null;
+  const seasons = useData(() => api.seasons(org!), [org, noSeason], noSeason, `seasons:${org}`);
+  const drafts = seasons.data?.seasons.filter((s) => s.status === "draft") ?? [];
   const action = useAction();
   const [key, setKey] = useState<ApiKeyCreated | null>(null);
 
@@ -264,9 +279,23 @@ export function ManageView() {
             )}
           </>
         ) : (
-          <CreateSeasonForm org={org!} onCreate={(body) => void action.run(() => api.createSeason(org!, body))} busy={action.busy} />
+          <>
+            {drafts.length > 0 && (
+              <DraftSeasons drafts={drafts} busy={action.busy} onStart={(id) => void action.run(() => api.patchSeason(id, { status: "active" }))} />
+            )}
+            <CreateSeasonForm org={org!} onCreate={(body) => void action.run(() => api.createSeason(org!, body))} busy={action.busy} />
+          </>
         )}
       </div>
+
+      <Section title="Repositories">
+        <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
+          <p className="text-xs text-fg-muted">Choose which of {org}'s repos GitAdvent can schedule issues from.</p>
+          <Button variant="secondary" className="self-start" onClick={openInstallPage}>
+            Change repos on GitHub
+          </Button>
+        </div>
+      </Section>
 
       <Section title="Agent access (MCP)">
         <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3">
@@ -284,6 +313,28 @@ export function ManageView() {
   );
 }
 
+function DraftSeasons({ drafts, busy, onStart }: { drafts: Season[]; busy: boolean; onStart: (id: string) => void }) {
+  return (
+    <Section title="Draft seasons">
+      <div className="flex flex-col gap-2.5">
+        {drafts.map((d) => (
+          <div key={d.id} className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface p-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-fg">{d.name}</p>
+              <p className="text-xs text-fg-muted">
+                {shortDate(d.startsOn)} – {shortDate(addDays(d.startsOn, d.lengthDays - 1))} · unlocks {d.unlockTime}
+              </p>
+            </div>
+            <Button disabled={busy} onClick={() => onStart(d.id)}>
+              Start season
+            </Button>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: SeasonCreate) => void; busy: boolean }) {
   const tomorrow = addDays(localDate(new Date(), DEFAULT_TIMEZONE), 1);
   const [form, setForm] = useState<SeasonCreate>({ name: "Winter Season", startsOn: tomorrow, lengthDays: 10, unlockTime: "18:00", timezone: DEFAULT_TIMEZONE });
@@ -296,7 +347,7 @@ function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: 
         className="grid grid-cols-2 gap-3 rounded-card border border-border bg-surface p-3 text-xs text-fg-muted"
         onSubmit={(e) => {
           e.preventDefault();
-          onCreate(form);
+          onCreate({ ...form, status: "active" });
         }}
       >
         <label className="col-span-2">
@@ -317,7 +368,7 @@ function CreateSeasonForm({ org, onCreate, busy }: { org: string; onCreate: (s: 
         </label>
         <div className="flex items-end">
           <Button type="submit" disabled={busy} className="w-full">
-            Create season
+            Start season
           </Button>
         </div>
       </form>

@@ -10,6 +10,7 @@ import {
   SeasonCreate,
   SeasonStatus,
   addDays,
+  canChangeSeasonStatus,
   daysBetween,
   isClaimLive,
   isUnlocked,
@@ -20,6 +21,7 @@ import {
   type ClaimStatus,
   type Difficulty,
   type SeasonDefaults,
+  type SeasonPatch,
 } from "@gitadvent/shared";
 import { db } from "../db";
 import { SchedulingError } from "./errors";
@@ -162,6 +164,7 @@ export async function createSeason(
 
   const defaults = parsed.data.defaults ?? DEFAULT_SEASON_DEFAULTS;
   const status = input.status ?? "draft";
+  if (status === "active") await assertNoOtherActiveSeason(org.id);
 
   const { data: created, error: insErr } = await client
     .from("seasons")
@@ -191,6 +194,33 @@ export async function createSeason(
     status: created.status,
     validation_summary: "Season validated and created successfully",
   };
+}
+
+/**
+ * Members only ever see an org's one active season (/orgs/:org/today), so a
+ * second one would hide the first. End the current season before starting another.
+ */
+async function assertNoOtherActiveSeason(orgId: string, exceptSeasonId?: string): Promise<void> {
+  let query = db().from("seasons").select("id, name").eq("org_id", orgId).eq("status", "active");
+  if (exceptSeasonId) query = query.neq("id", exceptSeasonId);
+  const { data, error } = await query.limit(1).maybeSingle();
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to check active seasons: ${error.message}`);
+  if (data) throw new SchedulingError("CONFLICT", `"${data.name}" is already active. End it before starting another season.`);
+}
+
+/** Renames a season or moves it along draft → active → ended (canChangeSeasonStatus). */
+export async function updateSeason(orgId: string, seasonId: string, patch: SeasonPatch): Promise<void> {
+  const season = await requireOrgSeason(orgId, seasonId);
+  if (patch.status && !canChangeSeasonStatus(season.status, patch.status)) {
+    throw new SchedulingError("VALIDATION_ERROR", `A season can't go from ${season.status} to ${patch.status}`);
+  }
+  if (patch.status === "active" && season.status !== "active") await assertNoOtherActiveSeason(orgId, seasonId);
+
+  const { error } = await db()
+    .from("seasons")
+    .update({ ...(patch.name !== undefined && { name: patch.name }), ...(patch.status && { status: patch.status }) })
+    .eq("id", seasonId);
+  if (error) throw new SchedulingError("INTERNAL_ERROR", `Failed to update season: ${error.message}`);
 }
 
 export async function getSeasonStatus(orgId: string, seasonId: string) {

@@ -15,6 +15,7 @@ import {
   RepoChallengesResponse,
   ScheduleResponse,
   Season,
+  SeasonsResponse,
   TodayResponse,
 } from "@gitadvent/shared";
 import type { z } from "zod";
@@ -68,7 +69,9 @@ export const httpApi: GitAdventApi = {
   deleteChallenge: async (id) => {
     await request(null, "DELETE", `/challenges/${enc(id)}`);
   },
+  seasons: (org) => request(SeasonsResponse, "GET", `/orgs/${enc(org)}/seasons`),
   createSeason: (org, body) => request(Season, "POST", `/orgs/${enc(org)}/seasons`, body),
+  patchSeason: (id, patch) => request(Season, "PATCH", `/seasons/${enc(id)}`, patch),
   createApiKey: (org) => request(ApiKeyCreated, "POST", `/orgs/${enc(org)}/api-keys`),
 };
 
