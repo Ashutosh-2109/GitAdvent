@@ -13,7 +13,8 @@
     "test": "pnpm -r test",
     "db:types": "pnpm --filter @gitadvent/db db:types",
     "check:setup": "pnpm --filter @gitadvent/core check:setup",
-    "seed:demo": "pnpm --filter @gitadvent/core seed:demo"
+    "seed:demo": "pnpm --filter @gitadvent/core seed:demo",
+    "guide:zip": "node scripts/guide-zip.mjs"
   },
   "devDependencies": {
     "typescript": "~5.9.3"

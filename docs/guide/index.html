@@ -170,6 +170,18 @@
   .bullets { margin: 0; padding-left: 20px; max-width: 670px; display: flex; flex-direction: column; gap: 6px; }
   .bullets li::marker { color: var(--ga-accent); }
 
+  /* download button (links the zip built by `pnpm guide:zip`) */
+  .download {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 22px;
+    padding: 11px 18px; border-radius: 8px; text-decoration: none;
+    font-weight: 600; font-size: 15px; line-height: 20px; color: var(--ga-canvas);
+    background: var(--ga-accent); border: 1px solid var(--ga-accent-key);
+  }
+  .download:hover { background: var(--ga-accent-key); }
+  .download:focus-visible { outline: 2px solid var(--ga-accent-text); outline-offset: 3px; }
+  .download .meta { font-family: var(--ga-mono); font-size: 12px; font-weight: 500; opacity: 0.75; }
+  .download-note { margin: 10px 0 0; font-size: 13px; line-height: 20px; color: var(--ga-fg-muted); }
+
   /* callout (from the guide's Installation variant) */
   .callout {
     max-width: 670px; display: flex; gap: 10px; align-items: flex-start;
@@ -277,6 +289,8 @@
       <p class="eyebrow">DOCUMENTATION</p>
       <h1>GitAdvent guide</h1>
       <p class="lead">From your first issue to your next streak.</p>
+      <a class="download" href="downloads/gitadvent-extension.zip" download>Download the Chrome extension <span class="meta">.zip · 0.5 MB</span></a>
+      <p class="download-note">Chrome only. Unzip it, then load it as shown in <a href="#installation" class="k">Installation</a>.</p>
     </div>
 
     <div class="chapters">
@@ -299,8 +313,8 @@
           </div>
           <p>GitAdvent isn't on the Chrome Web Store yet. You install it from a zip file:</p>
           <ol class="steps">
-            <li>Get the latest <code>gitadventextension-&lt;version&gt;-chrome.zip</code> from your season's organizer.</li>
-            <li>Unzip it into a folder you'll keep, for example <code>~/gitadvent-extension/</code>. Chrome loads the extension from that folder, so don't delete or move it.</li>
+            <li><a href="downloads/gitadvent-extension.zip" download class="k">Download <code>gitadvent-extension.zip</code></a>.</li>
+            <li>Unzip it somewhere you'll keep it, for example your home folder. You get a <code>gitadvent-extension</code> folder. Chrome loads the extension from that folder, so don't delete or move it.</li>
             <li>Open <code>chrome://extensions</code> in Chrome.</li>
             <li>Turn on <strong>Developer mode</strong> (top right).</li>
             <li>Click <strong>Load unpacked</strong> and choose the unzipped folder, the one that contains <code>manifest.json</code>.</li>
@@ -308,7 +322,7 @@
             <li>Click the puzzle-piece icon in the toolbar and pin <strong>GitAdvent</strong>.</li>
           </ol>
           <h3>Updating to a new build</h3>
-          <p>Delete the contents of your extension folder and unzip the new build into the <strong>same</strong> folder. Then click the reload icon (↻) on the GitAdvent card in <code>chrome://extensions</code> and reload any open github.com tabs. You stay signed in across updates.</p>
+          <p>Download the zip again, delete your <code>gitadvent-extension</code> folder and unzip the new one in the <strong>same</strong> place. Then click the reload icon (↻) on the GitAdvent card in <code>chrome://extensions</code> and reload any open github.com tabs. You stay signed in across updates.</p>
         </div>
       </section>
 
