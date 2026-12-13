@@ -1,10 +1,23 @@
+/**
+ * Policy-gated PR action, merge-policy config, and audit tools for `/mcp/pr-review`.
+ * `merge_pull_request` and `close_pull_request` fail closed: every live GitHub
+ * protection/CI check, `expected_head_sha` guard, and `merge_policies` rule must
+ * pass before GitHub is mutated, and all decisions are logged to `merge_agent_activity`.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { mergeAgent, type scheduling } from "@gitadvent/core";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/** GitHub merge strategies configurable in `merge_policies.allowed_merge_methods`. */
 const MergeMethodSchema = z.enum(["merge", "squash", "rebase"]);
 
+/**
+ * Registers PR execution, feedback, policy, and audit tools (`merge_pull_request`,
+ * `request_pr_changes`, `add_pr_comment`, `close_pull_request`, `get_merge_policy`,
+ * `update_merge_policy`, `get_pending_merge_approvals`, `get_merge_agent_activity`)
+ * scoped to `org`.
+ */
 export function registerPrMergeTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "merge_pull_request",

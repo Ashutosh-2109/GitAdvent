@@ -1,4 +1,7 @@
-/** Local dev server: `pnpm dev:mcp` (reads ../../.env). */
+/**
+ * Standalone local Node entry (`pnpm dev:mcp`, reads `../../.env`).
+ * Listens on `MCP_PORT`, `PORT`, or `8788` by default.
+ */
 import { serve } from "@hono/node-server";
 import { app } from "./app";
 

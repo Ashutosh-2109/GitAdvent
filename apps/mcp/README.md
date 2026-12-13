@@ -4,11 +4,31 @@ Hosted Streamable HTTP MCP servers for maintainers' AI agents:
 1. **Issue Maintainer MCP** at `/mcp` (alias `/mcp/maintainer`)
 2. **PR Review & Merge Agent MCP** at `/mcp/pr-review`
 
-## Stack
+## Stack & Request Lifecycle
 
-- `@modelcontextprotocol/sdk` with **Streamable HTTP** (`WebStandardStreamableHTTPServerTransport`, stateless mode), deployable on Vercel (`src/index.ts`) and locally on port `8788` (`pnpm dev:mcp`).
-- Auth is `Authorization: Bearer <api key>` → SHA-256 hash (`hashApiKey` in `@gitadvent/core`) → lookup in `api_keys` (`revoked_at is null`), updating `last_used_at` and scoping every tool to the owning `org_id`. Maintainers generate keys in the extension's Manage tab (`POST /orgs/:org/api-keys` in `apps/api`) or via `pnpm --filter @gitadvent/mcp create-key <org-login>`.
-- All DB and GitHub access goes through `@gitadvent/core` (`packages/core/src/scheduling/` and `packages/core/src/merge-policy/`).
+- `@modelcontextprotocol/sdk` with **Streamable HTTP** (`WebStandardStreamableHTTPServerTransport`, stateless mode), mounted into `apps/api` for Vercel (`src/index.ts`) and runnable standalone on port `8788` (`pnpm dev:mcp` → `src/dev.ts`).
+- **Request flow** (`src/app.ts`): CORS (`OPTIONS` passes through) → `requireApiKey` hashes `Authorization: Bearer <api key>` with SHA-256 (`hashApiKey` / `authenticateApiKey` in `@gitadvent/core`) against `api_keys` (`revoked_at is null`), updates `last_used_at`, and attaches the owning `org` → `handleStatelessMcp` constructs a fresh org-scoped `McpServer` (`src/server.ts`), handles one JSON-RPC `POST` request, and closes both transport and server cleanly. Non-`POST` methods return `405`.
+- Maintainers generate keys in the extension's Manage tab (`POST /orgs/:org/api-keys` in `apps/api`) or via `pnpm --filter @gitadvent/mcp create-key <org-login>` (`src/scripts/create-key.ts`).
+- All DB and GitHub access goes through `@gitadvent/core` (`packages/core/src/scheduling/` and `packages/core/src/merge-policy/`), never directly from `apps/mcp`.
+
+## Code Layout
+
+| file | responsibility |
+|---|---|
+| `src/index.ts` | Vercel entrypoint exporting the Hono app (also mounted by `apps/api/src/app.ts`) |
+| `src/dev.ts` | Local Node HTTP server on port `8788` (`MCP_PORT` / `PORT`) |
+| `src/app.ts` | Hono routes (`/health`, `POST /mcp`, `POST /mcp/maintainer`, `POST /mcp/pr-review`), CORS, Bearer auth, stateless transport lifecycle |
+| `src/server.ts` | `createMcpServer` (Issue Maintainer) and `createPrReviewMcpServer` (PR Review & Merge) factories |
+| `src/prompts.ts` | Built-in `plan_season` and `review_pr` MCP prompts with untrusted-data boundaries |
+| `src/tools/helpers.ts` | `runTool`, `okResult`, `errorResult` wrappers for Zod-typed responses and normalized errors |
+| `src/tools/discovery.ts` | Read-only GitHub org/repo/issue tools (`/mcp`) |
+| `src/tools/analysis.ts` | Deterministic rubric evaluation tools (`/mcp`) |
+| `src/tools/scheduling.ts` | Season & challenge-calendar CRUD tools (`/mcp`) |
+| `src/tools/monitoring.ts` | Season progress, unclaimed/expired readouts, conflict resolution (`/mcp`) |
+| `src/tools/pr-discovery.ts` | Read-only GitHub PR, diff, commit, and review tools (`/mcp/pr-review`) |
+| `src/tools/pr-review.ts` | Static/CI review checks, eligibility checks, `evaluate_merge_decision` (`/mcp/pr-review`) |
+| `src/tools/pr-merge.ts` | Policy-gated merge/close execution, policy config, pending approvals & audit log (`/mcp/pr-review`) |
+| `src/scripts/create-key.ts` | CLI to generate and print a single-use plaintext `ga_live_*` key |
 
 ## 1. Issue Maintainer MCP (`/mcp`)
 

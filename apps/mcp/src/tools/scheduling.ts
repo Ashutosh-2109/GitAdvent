@@ -1,9 +1,18 @@
+/**
+ * Season lifecycle and challenge-calendar tools for the Issue Maintainer MCP (`/mcp`).
+ * All writes verify target issues live on GitHub and delegate to `@gitadvent/core`
+ * `scheduling` services shared with the Manage tab in `apps/api`.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { scheduling } from "@gitadvent/core";
 import { ChallengeStatus, ChallengeType, Difficulty, SEASON_LENGTH, SeasonDefaults, SeasonStatus } from "@gitadvent/shared";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/**
+ * Zod input schema for scheduling a single daily or season challenge.
+ * Daily items require `difficulty` + `day_number` (or `unlock_at`); season items keep `difficulty` null.
+ */
 const ScheduleItemInput = z.object({
   owner: z.string().min(1).optional(),
   repo: z.string().min(1).describe('Repository name or "owner/repo"'),
@@ -20,6 +29,14 @@ const ScheduleItemInput = z.object({
   idempotency_key: z.string().max(128).optional(),
 });
 
+/**
+ * Registers season and schedule management tools (`get_seasons`, `create_season`,
+ * `schedule_issue`, `bulk_schedule_issues`, `get_scheduled_issues`,
+ * `update_schedule`, `remove_scheduled_issue`) scoped to `org`.
+ *
+ * Note: `bulk_schedule_issues` defaults to `dry_run: true` so agents preview
+ * validation and slot collisions before mutating the DB.
+ */
 export function registerSchedulingTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "get_seasons",

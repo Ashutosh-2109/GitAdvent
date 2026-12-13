@@ -14,6 +14,10 @@ type McpEnv = { Variables: { auth: AuthenticatedOrg } };
 
 export const app = new Hono<McpEnv>();
 
+/**
+ * Hono middleware allowing cross-origin browser/inspector MCP clients.
+ * `mcp-session-id` and `mcp-protocol-version` are required by the MCP Streamable HTTP spec.
+ */
 const corsMiddleware = cors({
   origin: "*",
   allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
@@ -24,11 +28,17 @@ const corsMiddleware = cors({
 app.use("/mcp", corsMiddleware);
 app.use("/mcp/*", corsMiddleware);
 
+/** Health probe used by deployment checks to confirm both MCP endpoints are mounted. */
 app.get("/health", (c) =>
   c.json({ ok: true, service: "gitadvent-mcp", endpoints: ["/mcp", "/mcp/pr-review"] }),
 );
 
+/**
+ * Authenticates `Authorization: Bearer <api-key>` via SHA-256 lookup in `api_keys`
+ * and stores the owning organization context on Hono context for downstream tools.
+ */
 async function requireApiKey(c: Context<McpEnv>, next: () => Promise<void>) {
+  // Let CORS preflight succeed without credentials; auth runs on actual RPC POSTs.
   if (c.req.method === "OPTIONS") return await next();
 
   const header = c.req.header("authorization") ?? "";
@@ -66,6 +76,11 @@ async function requireApiKey(c: Context<McpEnv>, next: () => Promise<void>) {
 app.use("/mcp", requireApiKey);
 app.use("/mcp/*", requireApiKey);
 
+/**
+ * Dispatches one JSON-RPC request in stateless mode: builds an org-scoped `McpServer`
+ * and `WebStandardStreamableHTTPServerTransport` per request so serverless deploys
+ * require no shared in-memory session store, then closes both cleanly.
+ */
 async function handleStatelessMcp(c: Context<McpEnv>, buildServer: (org: scheduling.OrgContext) => McpServer) {
   const { org } = c.get("auth");
   const server = buildServer(org);
@@ -82,6 +97,7 @@ async function handleStatelessMcp(c: Context<McpEnv>, buildServer: (org: schedul
   }
 }
 
+/** Rejects non-POST HTTP methods (e.g. GET SSE streams) since this endpoint runs statelessly. */
 function methodNotAllowed(c: Context) {
   return c.json(
     {

@@ -1,8 +1,18 @@
+/**
+ * Read-only GitHub discovery tools for the Issue Maintainer MCP (`/mcp`).
+ * Every call enforces org isolation (`assertOrgOwner`) and authenticates via
+ * the organization's GitHub App installation token (`@gitadvent/core`).
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { scheduling } from "@gitadvent/core";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/**
+ * Registers repository and issue discovery tools (`list_org_repos`,
+ * `list_open_issues`, `get_issue_details`, `get_repository_info`,
+ * `get_issue_activity`) scoped to `org`.
+ */
 export function registerDiscoveryTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "list_org_repos",

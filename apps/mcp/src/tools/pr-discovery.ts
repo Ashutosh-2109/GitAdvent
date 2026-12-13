@@ -1,8 +1,19 @@
+/**
+ * Read-only pull request discovery tools for the PR Review & Merge MCP (`/mcp/pr-review`).
+ * Fetches PR metadata, diffs, commits, and reviews using the org's GitHub App
+ * installation token via `@gitadvent/core` (`mergeAgent`).
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { mergeAgent, type scheduling } from "@gitadvent/core";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/**
+ * Registers PR inspection tools (`list_open_prs`, `get_pr_details`, `get_pr_diff`,
+ * `get_pr_commits`, `get_pr_reviews`) scoped to `org`.
+ * `get_pr_reviews` separates human approvals/change-requests from bot/AI reviews
+ * so policy checks never mistake AI feedback for human sign-off.
+ */
 export function registerPrDiscoveryTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "list_open_prs",

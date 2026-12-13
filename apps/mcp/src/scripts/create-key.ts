@@ -5,6 +5,7 @@
  */
 import { createOrgApiKey } from "@gitadvent/core";
 
+/** Parses `<org-login>` and optional `--member` / `-m` flag from CLI arguments. */
 function parseArgs(argv: string[]): { orgLogin?: string; memberLogin?: string } {
   let orgLogin: string | undefined;
   let memberLogin: string | undefined;
@@ -19,6 +20,7 @@ function parseArgs(argv: string[]): { orgLogin?: string; memberLogin?: string } 
   return { orgLogin, memberLogin };
 }
 
+/** Provisions one org API key via `@gitadvent/core` and prints `claude mcp add` commands. */
 async function main() {
   const { orgLogin, memberLogin } = parseArgs(process.argv.slice(2));
   if (!orgLogin) {

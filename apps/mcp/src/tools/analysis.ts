@@ -1,9 +1,15 @@
+/**
+ * Deterministic, read-only issue analysis tools for the Issue Maintainer MCP (`/mcp`).
+ * Evaluates candidate GitHub issues against the GitAdvent rubric without
+ * mutating GitHub state or performing ungrounded external calls.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { scheduling } from "@gitadvent/core";
 import { Difficulty } from "@gitadvent/shared";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/** Shared normalized issue shape passed into analysis/classification tools. */
 const IssuePayload = z.object({
   number: z.number().int().positive().optional(),
   title: z.string().min(1),
@@ -13,12 +19,17 @@ const IssuePayload = z.object({
   html_url: z.string().optional(),
 });
 
+/** Optional repository metadata used to sharpen complexity and summary hints. */
 const RepoContextPayload = z.object({
   full_name: z.string().optional(),
   language: z.string().nullable().optional(),
   default_branch: z.string().optional(),
 });
 
+/**
+ * Registers rubric evaluation tools (`analyze_issue`, `classify_issue`,
+ * `generate_issue_summary`, `validate_issue_quality`) on the MCP server.
+ */
 export function registerAnalysisTools(server: McpServer) {
   server.registerTool(
     "analyze_issue",

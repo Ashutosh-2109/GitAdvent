@@ -1,6 +1,16 @@
+/**
+ * Built-in MCP prompts (exposed as slash commands in clients like Claude Code)
+ * that guide agents through GitAdvent's safe issue-planning and PR-review workflows.
+ * Both prompts instruct agents to treat GitHub repository text strictly as untrusted data.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+/**
+ * Registers the `plan_season` prompt on the Issue Maintainer MCP server (`/mcp`).
+ * Encodes the Easy/Medium/Hard/Season rubric, untrusted-data boundary, and
+ * mandatory `dry_run: true` preview step before committing schedules.
+ */
 export function registerPrompts(server: McpServer, orgLogin: string) {
   server.registerPrompt(
     "plan_season",
@@ -40,6 +50,11 @@ export function registerPrompts(server: McpServer, orgLogin: string) {
   );
 }
 
+/**
+ * Registers the `review_pr` prompt on the PR Review & Merge MCP server (`/mcp/pr-review`).
+ * Walks the agent through read-only evidence collection, static/CI analysis,
+ * policy evaluation, and fail-closed handling for `approval_required` vs `autonomous` modes.
+ */
 export function registerPrReviewPrompts(server: McpServer, orgLogin: string) {
   server.registerPrompt(
     "review_pr",

@@ -1,8 +1,14 @@
+/**
+ * Code review, CI verification, and merge-readiness tools for the PR Review & Merge MCP (`/mcp/pr-review`).
+ * Combines deterministic static analysis on PR diffs with live GitHub check runs,
+ * branch protection lookups (failing closed on uncertainty), and policy evaluation.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { mergeAgent, type scheduling } from "@gitadvent/core";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/** Normalized file-diff payload produced by `get_pr_diff` and consumed by PR analyzers. */
 const DiffFileSchema = z.object({
   filename: z.string().min(1),
   status: z.string().min(1),
@@ -13,6 +19,7 @@ const DiffFileSchema = z.object({
   patch_truncated: z.boolean().default(false),
 });
 
+/** Structured review finding schema passed between analysis tools and `generate_pr_review` / `evaluate_merge_decision`. */
 const FindingSchema = z.object({
   file: z.string(),
   line_hint: z.string().optional(),
@@ -22,6 +29,10 @@ const FindingSchema = z.object({
   impact: z.string().optional(),
 });
 
+/**
+ * Registers PR analysis, AI-attributed review submission, conflict/protection checks,
+ * eligibility aggregation, and `evaluate_merge_decision` scoped to `org`.
+ */
 export function registerPrReviewTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "analyze_pr_changes",
@@ -224,6 +235,7 @@ export function registerPrReviewTools(server: McpServer, org: scheduling.OrgCont
           conflict_status: eligibility.conflict_status,
         });
 
+        // Queue only when approval_required mode escalated and this head SHA isn't already approved.
         let approvalId = eligibility.approval_id;
         if (
           args.queue_for_approval &&
@@ -248,6 +260,7 @@ export function registerPrReviewTools(server: McpServer, org: scheduling.OrgCont
           approvalId = pending.id;
         }
 
+        // Persist every merge decision outcome for auditability via get_merge_agent_activity.
         await mergeAgent.recordMergeActivity({
           org_id: org.id,
           repo_full_name: eligibility.repo,

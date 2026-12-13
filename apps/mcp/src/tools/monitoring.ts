@@ -1,9 +1,20 @@
+/**
+ * Season health, drift-detection, and conflict-resolution tools for the Issue
+ * Maintainer MCP (`/mcp`).
+ * Read tools inspect DB state (plus live GitHub in `check_issue_status`) without
+ * triggering claim mutations—expiry side effects belong to `POST /cron/sweep`.
+ */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { scheduling } from "@gitadvent/core";
 import { Difficulty } from "@gitadvent/shared";
 import { z } from "zod";
 import { runTool } from "./helpers";
 
+/**
+ * Registers season monitoring tools (`get_season_status`, `get_unclaimed_issues`,
+ * `get_expired_claims`, `check_issue_status`, `reschedule_conflicts`) scoped to `org`.
+ * `reschedule_conflicts` defaults to `strategy: "suggest_only"` and `dry_run: true`.
+ */
 export function registerMonitoringTools(server: McpServer, org: scheduling.OrgContext) {
   server.registerTool(
     "get_season_status",
